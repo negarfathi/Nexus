@@ -1,5 +1,11 @@
 #include "../include/candidate_synthesizer.h"
 
+// changes start
+// Explicit dependencies for diagnostic logging and output-token configuration.
+#include <cstdlib>
+#include <limits>
+// changes end
+
 struct Prompt {
     std::string mode;
     std::string input;
@@ -510,9 +516,29 @@ static void appendPromptHistory(const std::filesystem::path& promptHistoryPath, 
                       << "\n";
     }
 
-    if (llmModel == "CodeLlama-7B-Instruct") {
-        historyStream << "INFERENCE_CONFIG: default\n";
+    // changes start
+    // Previous model-specific pilot logging (retained for reference):
+    // // changes start
+    // // Original lines 513-513 (removed or replaced):
+    // //     if (llmModel == "CodeLlama-7B-Instruct") {
+    // if (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct") {
+    // // changes start
+    // // Previous: historyStream << "INFERENCE_CONFIG: default\n";
+    // // changes start
+    // // Previous: historyStream << "INFERENCE_CONFIG: model-specific sampling (see llm_debug)\n";
+    // if (llmModel == "CodeLlama-7B-Instruct") {
+    // historyStream << "INFERENCE_CONFIG: default (CodeLlama baseline pilot)\n";
+    // } else {
+    // historyStream << "INFERENCE_CONFIG: model-specific sampling (see llm_debug)\n";
+    // }
+    // // changes end
+    // // changes end
+    // }
+    // // changes end
+    if (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct") {
+        historyStream << "INFERENCE_CONFIG: default sampling\n";
     }
+    // changes end
 
     historyStream << "RESPONSE_FORMAT: json_schema\n"
                   << "SCHEMA_NAME: nexus_candidate\n"
@@ -534,6 +560,202 @@ static void appendPromptHistory(const std::filesystem::path& promptHistoryPath, 
         throw std::runtime_error("Failed to write prompt history: " + promptHistoryPath.string());
     }
 }
+
+// changes start
+// Optional completion budget. Unset means the original vLLM behavior.
+static int configuredMaxCompletionTokens() {
+    const char* setting = std::getenv("NEXUS_MAX_OUTPUT_TOKENS");
+    if (!setting || !*setting) {
+        return 0;
+    }
+    const std::string value(setting);
+    if (value.find_first_not_of("0123456789") != std::string::npos) {
+        throw std::runtime_error("NEXUS_MAX_OUTPUT_TOKENS must be a positive integer.");
+    }
+    try {
+        const auto tokens = std::stoll(value);
+        if (tokens > 0 && tokens <= std::numeric_limits<int>::max()) {
+            return static_cast<int>(tokens);
+        }
+    }
+    catch (const std::exception&) {
+        // Report the same configuration error for overflow.
+    }
+    throw std::runtime_error("NEXUS_MAX_OUTPUT_TOKENS must be a positive integer within int range.");
+}
+
+// Diagnostics are deliberately outside candidates, prompt history and refinement feedback.
+// Never feed the raw response or diagnostic metadata back to the LLM.
+static void appendVllmDiagnostics(const std::filesystem::path& promptHistoryPath,
+                                  const std::string& loopId, int promptAttempt,
+                                  const std::string& llmModel, const Prompt& prompt,
+                                  const nlohmann::json& request, long timeoutMilliseconds,
+                                  CURLcode curlCode, long statusCode, double latency,
+                                  const std::string& responseBody) noexcept {
+    try {
+        const auto directory = promptHistoryPath.parent_path().parent_path() / "llm_debug";
+        std::filesystem::create_directories(directory);
+        const auto path = directory / (loopId + "_vllm_responses.txt");
+        std::ofstream output(path, std::ios::app | std::ios::binary);
+        if (!output) {
+            std::cerr << "Cannot open vLLM diagnostic log: " << path << '\n';
+            return;
+        }
+        const char* backend = std::getenv("NEXUS_STRUCTURED_OUTPUT_BACKEND");
+        const char* compact = std::getenv("NEXUS_DISABLE_JSON_WHITESPACE");
+        output << "==================== vLLM RESPONSE ====================\n"
+               << "ATTEMPT: " << promptAttempt << "\n"
+               << "MODE: " << prompt.mode << "\n"
+               << "MODEL: " << llmModel << "\n"
+               << "REQUEST_MAX_COMPLETION_TOKENS: "
+               << (request.contains("max_completion_tokens") ? request.at("max_completion_tokens").dump() : "unset") << "\n"
+               // changes start
+               << "REQUEST_SAMPLING: " << [&request]() {
+                   nlohmann::json sampling = nlohmann::json::object();
+                   // changes start
+                   // Previous: for (const char* key : {"temperature", "top_p", "top_k", "seed", "repetition_penalty"}) {
+                   for (const char* key : {"temperature", "top_p", "top_k", "min_p", "seed", "repetition_penalty"}) {
+                   // changes end
+                       if (request.contains(key)) sampling[key] = request.at(key);
+                   }
+                   return sampling.dump();
+               }() << "\n"
+               << "SCHEMA_PROPERTY_ORDER: "
+               // changes start
+               // // changes start
+               // // Previous: (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct")
+               // << ((llmModel == "Llama-3.3-70B-Instruct")
+               // ? "required-list order on wire" : "original") << "\n"
+               // // changes end
+               << "original" << "\n"
+               // changes end
+               // changes end
+               << "REQUEST_TIMEOUT_MS: " << timeoutMilliseconds << "\n"
+               << "CONFIGURED_BACKEND: " << (backend && *backend ? backend : "auto (default)") << "\n"
+               << "DISABLE_JSON_WHITESPACE: " << (compact && *compact ? compact : "0 (default)") << "\n"
+               << "HTTP_STATUS: " << statusCode << "\n"
+               << "CURL_CODE: " << static_cast<int>(curlCode) << " (" << curl_easy_strerror(curlCode) << ")\n"
+               << "LATENCY_MS: " << latency << "\n"
+               << "RAW_RESPONSE_BYTES: " << responseBody.size() << "\n";
+        const auto parsed = nlohmann::json::parse(responseBody, nullptr, false);
+        if (parsed.is_object()) {
+            if (parsed.contains("choices") && parsed.at("choices").is_array() &&
+                !parsed.at("choices").empty() && parsed.at("choices").at(0).is_object()) {
+                const auto& choice = parsed.at("choices").at(0);
+                output << "FINISH_REASON: " << (choice.contains("finish_reason") ? choice.at("finish_reason").dump() : "unavailable") << "\n"
+                       << "STOP_REASON: " << (choice.contains("stop_reason") ? choice.at("stop_reason").dump() : "unavailable") << "\n";
+                if (choice.contains("message") && choice.at("message").is_object()) {
+                    const auto& message = choice.at("message");
+                    if (message.contains("content") && message.at("content").is_string()) {
+                        const auto& content = message.at("content").get_ref<const std::string&>();
+                        std::size_t whitespace = 0, longestRun = 0, currentRun = 0;
+                        for (char c : content) {
+                            if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+                                ++whitespace;
+                                ++currentRun;
+                                if (currentRun > longestRun) longestRun = currentRun;
+                            } else {
+                                currentRun = 0;
+                            }
+                        }
+                        output << "CONTENT_BYTES: " << content.size() << "\n"
+                               << "CONTENT_WHITESPACE_BYTES: " << whitespace << "\n"
+                               << "LONGEST_WHITESPACE_RUN: " << longestRun << "\n"
+                               << "CONTENT_VALID_JSON: " << (nlohmann::json::accept(content) ? "true" : "false") << "\n";
+                    } else {
+                        output << "CONTENT: missing, null or non-string\n";
+                    }
+                }
+            } else {
+                output << "FINISH_REASON: unavailable (no choice)\n";
+            }
+            output << "USAGE: " << (parsed.contains("usage") ? parsed.at("usage").dump() : "unavailable") << "\n";
+        } else {
+            output << "FINISH_REASON: unavailable (empty, incomplete or non-JSON HTTP body)\n";
+        }
+        output << "RAW_RESPONSE_BEGIN\n";
+        output.write(responseBody.data(), static_cast<std::streamsize>(responseBody.size()));
+        output << "\nRAW_RESPONSE_END\n\n";
+        output.flush();
+        if (!output) std::cerr << "Failed to write vLLM diagnostic log: " << path << '\n';
+    }
+    catch (const std::exception& ex) {
+        // Diagnostics must not turn a successful synthesis into a failure.
+        std::cerr << "vLLM diagnostic logging failed: " << ex.what() << '\n';
+    }
+}
+// changes end
+
+// changes start
+static bool isGptOss(const std::string& model) {
+    return model == "gpt-oss-20b" || model == "gpt-oss-120b";
+}
+
+// changes start
+// Retire experimental schema reordering: every model uses request.dump().
+// static bool isLlama(const std::string& model) {
+// return model == "CodeLlama-7B-Instruct" || model == "Llama-3.3-70B-Instruct";
+// }
+//
+// // Preserve the exact schema constraints. Only the serialized order of keys
+// // within schema "properties" changes, following the existing "required" list.
+// // In particular, emit op before args, and expression_kind before expression_ast.
+// // This helps decoders which follow schema property order avoid recursively
+// // expanding args before choosing an operator. No bounds or operators change.
+// static nlohmann::ordered_json orderSchemaProperties(const nlohmann::json& schema) {
+// if (schema.is_array()) {
+// auto ordered = nlohmann::ordered_json::array();
+// for (const auto& item : schema) {
+// ordered.push_back(orderSchemaProperties(item));
+// }
+// return ordered;
+// }
+// if (!schema.is_object()) {
+// return nlohmann::ordered_json::parse(schema.dump());
+// }
+// auto ordered = nlohmann::ordered_json::object();
+// for (auto it = schema.begin(); it != schema.end(); ++it) {
+// if (it.key() == "properties" && it.value().is_object() &&
+// schema.contains("required") && schema.at("required").is_array()) {
+// auto properties = nlohmann::ordered_json::object();
+// for (const auto& key : schema.at("required")) {
+// if (key.is_string()) {
+// const auto name = key.get<std::string>();
+// if (it.value().contains(name)) {
+// properties[name] = orderSchemaProperties(it.value().at(name));
+// }
+// }
+// }
+// for (auto property = it.value().begin(); property != it.value().end(); ++property) {
+// if (!properties.contains(property.key())) {
+// properties[property.key()] = orderSchemaProperties(property.value());
+// }
+// }
+// ordered[it.key()] = std::move(properties);
+// } else {
+// ordered[it.key()] = orderSchemaProperties(it.value());
+// }
+// }
+// return ordered;
+// }
+//
+// static std::string serializeVllmRequest(const nlohmann::json& request,
+// const std::string& model) {
+// // changes start
+// // Previous: if (!isLlama(model)) {
+// // CodeLlama pilot: use the original serialization, just like GPT-OSS.
+// if (!isLlama(model) || model == "CodeLlama-7B-Instruct") {
+// // Original serialization for GPT-OSS, Qwen and other providers.
+// // changes end
+// return request.dump();
+// }
+// auto orderedRequest = nlohmann::ordered_json::parse(request.dump());
+// const auto& schema = request.at("response_format").at("json_schema").at("schema");
+// orderedRequest["response_format"]["json_schema"]["schema"] = orderSchemaProperties(schema);
+// return orderedRequest.dump();
+// }
+// changes end
+// changes end
 
 static void sendRequest(const std::string& llmModel, const Prompt& prompt, const std::string& loopId, const std::vector<std::string>& loopSymbols, long timeoutMilliseconds, int promptAttempt, const std::filesystem::path& promptHistoryPath, Response& response) {
     // >>> NEXUS CHANGE BEGIN [3.1 - grammar-typed AST response schema]
@@ -705,21 +927,95 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
         };
 
         // Apply model-specific inference configuration.
-        if (llmModel == "gpt-oss-20b") {
+        // changes start
+        // Original lines 708-708 (removed or replaced):
+        //         if (llmModel == "gpt-oss-20b") {
+        // Original lines 712-712 (removed or replaced):
+        //         else if (llmModel == "Qwen3-8B") {
+        // Original lines 717-717 (removed or replaced):
+        //         else if (llmModel == "CodeLlama-7B-Instruct") {
+        if (llmModel == "gpt-oss-20b" || llmModel == "gpt-oss-120b") {
             request["reasoning_effort"] = "medium";
             request["include_reasoning"] = true;
         }
-        else if (llmModel == "Qwen3-8B") {
+        else if (llmModel == "Qwen3-8B" || llmModel == "Qwen3-32B") {
+            // changes start
+            // Previous non-thinking configuration (before the reasoning pilot):
+            // request["chat_template_kwargs"] = {
+            //     {"enable_thinking", false}
+            // };
+            // Qwen3 model-card recommendations for thinking mode, for both sizes.
+            // The qwen3 server parser separates reasoning from the final JSON.
             request["chat_template_kwargs"] = {
-                {"enable_thinking", false}
+                {"enable_thinking", true}
             };
+            request["include_reasoning"] = true;
+            request["temperature"] = 0.6;
+            request["top_p"] = 0.95;
+            request["top_k"] = 20;
+            request["min_p"] = 0.0;
+            // changes end
+            // changes start
+            // Previous: Use model-default sampling for all synthesis/refinement modes.
+            // // changes start
+            // // Keep the working initial synthesis configuration. Explore different
+            // // candidates on refinement, with deterministic but distinct seeds.
+            // if (prompt.mode != "Initial") {
+            // request["temperature"] = 0.8;
+            // request["top_p"] = 0.95;
+            // request["top_k"] = 20;
+            // request["seed"] = 104729LL + promptAttempt;
+            // }
+            // // changes end
+            // changes end
         }
-        else if (llmModel == "CodeLlama-7B-Instruct") {
-            // Keep the default inference configuration.
+        // changes start
+        // Retire the model-specific sampling pilot.
+        // // changes start
+        // // Previous: else if (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct") {
+        // else if (llmModel == "CodeLlama-7B-Instruct") {
+        // // Original default sampling, with no GPT-specific reasoning fields.
+        // }
+        // else if (llmModel == "Llama-3.3-70B-Instruct") {
+        // // changes end
+        // // changes start
+        // // Previous: Keep the default inference configuration.
+        // // Pilot settings to reduce recursive token repetition. The grammar
+        // // and the meaning of the JSON schema remain exactly the same.
+        // request["temperature"] = 0.7;
+        // request["top_p"] = 0.95;
+        // request["repetition_penalty"] = 1.08;
+        // request["seed"] = 104729LL + promptAttempt;
+        // // changes end
+        // }
+        else if (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct") {
+            // Keep default inference configuration.
         }
+        // changes end
         else {
             throw std::runtime_error("Unsupported LLM model: " + llmModel);
         }
+
+        // changes end
+
+        // changes start
+        // Previous: configuredMaxCompletionTokens() applied to every local model.
+        // Protect GPT-OSS even when Nexus is invoked directly instead of via Bash.
+        // changes start
+        // // changes start
+        // // Previous: if (!isGptOss(llmModel)) {
+        // // Also keep the CodeLlama baseline pilot free of explicit token limits.
+        // if (!isGptOss(llmModel) && llmModel != "CodeLlama-7B-Instruct") {
+        // // changes end
+        // Explicit opt-in only for non-GPT models; the runner defaults to unset.
+        if (!isGptOss(llmModel)) {
+        // changes end
+            const int maxCompletionTokens = configuredMaxCompletionTokens();
+            if (maxCompletionTokens > 0) {
+                request["max_completion_tokens"] = maxCompletionTokens;
+            }
+        }
+        // changes end
 
         url = std::string(baseUrl) + "/v1/chat/completions";
     }
@@ -727,7 +1023,11 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
     appendPromptHistory(promptHistoryPath, promptAttempt, llmModel, request, prompt, candidateSchema);
 
     // Serialize the request body.
+    // changes start
+    // Previous: const std::string requestBody = serializeVllmRequest(request, llmModel);
+    // Restore original serialization for every model.
     const std::string requestBody = request.dump();
+    // changes end
 
     // Initialize libcurl once for the entire program.
     static const bool curlInitialized = []() {
@@ -788,6 +1088,20 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
     curl_easy_cleanup(curl);
 
     const std::string providerName = llmModel == "gpt-5.6-terra" ? "OpenAI" : "vLLM";
+
+    // changes start
+    // Capture even HTTP errors, partial bodies and timeouts before the original error handling.
+    // Previous: diagnostics ran for every local model. GPT-OSS defaults to the
+    // original path, without extra diagnostic parsing or disk I/O in its budget.
+    // Optional explicit diagnostic run: NEXUS_DEBUG_GPT=1 (not a baseline run).
+    const char* debugGpt = std::getenv("NEXUS_DEBUG_GPT");
+    if (llmModel != "gpt-5.6-terra" &&
+        (!isGptOss(llmModel) || (debugGpt && std::string(debugGpt) == "1"))) {
+        appendVllmDiagnostics(promptHistoryPath, loopId, promptAttempt, llmModel, prompt,
+                              request, timeoutMilliseconds, curlCode, statusCode,
+                              response.latency, responseBody);
+    }
+    // changes end
 
     // Check for network or transport errors.
     if (curlCode == CURLE_OPERATION_TIMEDOUT) {

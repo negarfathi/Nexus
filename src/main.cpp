@@ -308,7 +308,11 @@ static bool hasTerminatingParent(const std::string& unresolvedLoopId, const std:
 
 int main(int argc, char *argv[]) {
     if (argc < 6) {
-        std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|Qwen3-8B|CodeLlama-7B-Instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s)\n";
+        // changes start
+        // Original lines 311-311 (removed or replaced):
+        //         std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|Qwen3-8B|CodeLlama-7B-Instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s)\n";
+        std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|gpt-oss-120b|Qwen3-8B|Qwen3-32B|CodeLlama-7B-Instruct|Llama-3.3-70B-Instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s)\n";
+        // changes end
         return 1;
     }
 
