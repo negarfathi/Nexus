@@ -22,7 +22,6 @@ gpt_oss_directory="$models_directory/gpt-oss-20b"
 qwen_directory="$models_directory/Qwen3-8B"
 codellama_directory="$models_directory/CodeLlama-7B-Instruct"
 
-# changes start
 gpt_oss_120b_repo="openai/gpt-oss-120b"
 qwen_32b_repo="Qwen/Qwen3-32B"
 llama_70b_repo="meta-llama/Llama-3.3-70B-Instruct"
@@ -38,6 +37,8 @@ usage() {
     echo "  --models none   Skip model downloads."
     echo "  --models all    Select all six models."
     echo "  --help          Show this help."
+    echo "NEXUS_PLATFORM=auto|linux|swan (default: auto); NEXUS_REBUILD=1 for a clean build."
+    echo "On Swan, run the installer in a compute allocation, not on a login node."
     echo "  --models-only   Download models without reinstalling Nexus. Specify --models explicitly."
     echo "Without arguments, install Nexus without downloading models."
     printf '  %s\n' "${all_models[@]}"
@@ -86,7 +87,6 @@ else
         done
     fi
 fi
-# changes end
 
 info() {
     echo
@@ -108,13 +108,69 @@ on_error() {
 
 trap on_error ERR
 
+# Only Swan uses this site-specific dependency profile. Other Linux systems
+# retain the normal apt/preinstalled-dependency path.
+prepare_platform() {
+    local platform="${NEXUS_PLATFORM:-auto}"
+    if [[ "$platform" == auto ]]; then
+        case "$(hostname -s).$(hostname -d 2>/dev/null || true)" in
+            *.swan|*.swan.*) platform=swan ;;
+            *) platform=linux ;;
+        esac
+        # Some Swan nodes report only a short hostname.
+        if [[ "${SLURM_CLUSTER_NAME:-}" == swan ]]; then platform=swan; fi
+    fi
+    case "$platform" in
+        linux) ;;
+        swan)
+            [[ -n "${SLURM_JOB_ID:-}" ]] || die "Use a Swan CPU or GPU compute allocation for installation."
+            : "${WORK:?Swan WORK is not set}" "${NRDSTOR:?Swan NRDSTOR is not set}"
+            set +u
+            if ! type module >/dev/null 2>&1; then
+                for init in /etc/profile.d/modules.sh /etc/profile.d/lmod.sh; do
+                    if [[ -r "$init" ]]; then source "$init"; break; fi
+                done
+            fi
+            type module >/dev/null 2>&1 || die "Swan module command unavailable. Start a login shell."
+            module load anaconda/25.3
+            module load compiler/clang/18
+            local env_dir="${NEXUS_SWAN_CONDA_ENV:-$NRDSTOR/nexus-deps}"
+            export CONDA_PKGS_DIRS="${CONDA_PKGS_DIRS:-$NRDSTOR/conda-pkgs}"
+            mkdir -p "$CONDA_PKGS_DIRS"
+            if [[ ! -f "$env_dir/conda-meta/history" ]]; then
+                conda create -y -p "$env_dir" --override-channels -c conda-forge \
+                    python=3.12 uv ninja nlohmann_json libcurl 'cmake>=4.0'
+            fi
+            source "$(conda info --base)/etc/profile.d/conda.sh"
+            conda activate "$env_dir"
+            set -u
+            export CC="$(command -v clang)" CXX="$(command -v clang++)"
+            local gcc_root="${NEXUS_SWAN_GCC_ROOT:-/util/comp/gcc/14}"
+            [[ -d "$gcc_root" ]] || die "GCC toolchain missing: $gcc_root (set NEXUS_SWAN_GCC_ROOT)."
+            export CXXFLAGS="--gcc-toolchain=$gcc_root ${CXXFLAGS:-}"
+            export CMAKE_PREFIX_PATH="$(llvm-config --prefix):$CONDA_PREFIX${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+            export LDFLAGS="-L$CONDA_PREFIX/lib -Wl,-rpath,$CONDA_PREFIX/lib ${LDFLAGS:-}"
+            export NEXUS_SKIP_SYSTEM_PACKAGES=1
+            export NEXUS_SKIP_GPU_CHECK="${NEXUS_SKIP_GPU_CHECK:-1}"
+            export UV_CACHE_DIR="${UV_CACHE_DIR:-$WORK/nexus-cache/uv}"
+            export UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$NRDSTOR/uv-python}"
+            export HF_HOME="${HF_HOME:-$WORK/nexus-cache/huggingface}"
+            export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$WORK/nexus-cache}"
+            mkdir -p "$UV_CACHE_DIR" "$UV_PYTHON_INSTALL_DIR" "$HF_HOME" "$XDG_CACHE_HOME"
+            ;;
+        *) die "NEXUS_PLATFORM must be auto, linux or swan." ;;
+    esac
+    [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || \
+        die "The supplied vLLM CUDA wheel requires x86-64 Linux. See README for other environments."
+    install_platform="$platform"
+    info "Installation profile: $install_platform"
+}
+
 ensure_system_tools() {
-    # changes start
     if [[ "${NEXUS_SKIP_SYSTEM_PACKAGES:-0}" == 1 ]]; then
         info "Using preinstalled/user-space build dependencies"
         return
     fi
-    # changes end
     local packages=(
         curl
         git
@@ -125,19 +181,18 @@ ensure_system_tools() {
         nlohmann-json3-dev
         libcurl4-openssl-dev
         ninja-build
-        # changes start
         util-linux
-        # changes end
     )
 
     info "Installing required system packages"
 
-    if command -v sudo >/dev/null 2>&1; then
-        sudo apt-get update
-        sudo apt-get install -y "${packages[@]}"
-    elif [[ "$(id -u)" -eq 0 ]]; then
+    command -v apt-get >/dev/null 2>&1 || die "Provide build dependencies first and set NEXUS_SKIP_SYSTEM_PACKAGES=1 on non-Debian Linux."
+    if [[ "$(id -u)" -eq 0 ]]; then
         apt-get update
         apt-get install -y "${packages[@]}"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo apt-get update
+        sudo apt-get install -y "${packages[@]}"
     else
         die "sudo is required to install Nexus build dependencies."
     fi
@@ -196,22 +251,25 @@ build_nexus() {
 
     info "Building Nexus"
 
-    rm -rf "$build_directory"
+    if [[ "${NEXUS_REBUILD:-0}" == 1 ]]; then
+        rm -rf "$build_directory"
+    fi
+    local cmake_options=()
+    if [[ "$install_platform" == swan ]]; then
+        cmake_options+=("-DCMAKE_C_COMPILER=$CC" "-DCMAKE_CXX_COMPILER=$CXX"
+            "-DCMAKE_CXX_FLAGS=$CXXFLAGS" "-DCMAKE_EXE_LINKER_FLAGS=$LDFLAGS")
+    fi
 
     "$venv_directory/bin/cmake" \
         -S "$nexus_directory" \
         -B "$build_directory" \
         -G Ninja \
-        -DCMAKE_BUILD_TYPE=Debug
+        -DCMAKE_BUILD_TYPE=Debug "${cmake_options[@]}"
 
-    # changes start
-    # Original lines 135-135 (removed or replaced):
-    #         --parallel "$(nproc)"
     "$venv_directory/bin/cmake" \
         --build "$build_directory" \
         --target Nexus \
         --parallel "${SLURM_CPUS_PER_TASK:-$(nproc)}"
-    # changes end
 
     if [[ ! -x "$nexus_binary" ]]; then
         die "Nexus executable was not created: $nexus_binary"
@@ -224,6 +282,18 @@ build_nexus() {
 install_vllm() {
     source "$venv_directory/bin/activate"
 
+    if python - <<'PY_CHECK'
+from importlib.metadata import version, PackageNotFoundError
+try:
+    ok = version("vllm") == "0.28.0+cu129" and version("torchcodec") == "0.17.0+cpu"
+except PackageNotFoundError:
+    ok = False
+raise SystemExit(0 if ok else 1)
+PY_CHECK
+    then
+        info "Requested vLLM and CPU TorchCodec already installed"
+        return
+    fi
     info "Installing vLLM $vllm_version with CUDA 12.9"
 
     uv pip install \
@@ -244,29 +314,29 @@ verify_installation() {
     source "$venv_directory/bin/activate"
     info "Checking Python / PyTorch / TorchCodec / CUDA / vLLM"
 
-    # changes start
-    # Original lines 168-168 (removed or replaced):
-    #     python - <<'PY'
-    # Original lines 179-179 (removed or replaced):
-    # if not torch.cuda.is_available():
     NEXUS_SKIP_GPU_CHECK="${NEXUS_SKIP_GPU_CHECK:-0}" python - <<'PY'
 import os
 import torch
 import torchcodec
 import vllm
+import z3
+import huggingface_hub
 
 print("Torch:", torch.__version__)
 print("TorchCodec:", torchcodec.__version__)
 print("CUDA:", torch.version.cuda)
 print("GPU available:", torch.cuda.is_available())
 print("vLLM:", vllm.__version__)
+print("Z3:", z3.get_version_string())
+print("Hugging Face Hub:", huggingface_hub.__version__)
+if torch.version.cuda != "12.9":
+    raise SystemExit("ERROR: expected the CUDA 12.9 PyTorch build.")
 
 if not torch.cuda.is_available() and os.environ["NEXUS_SKIP_GPU_CHECK"] != "1":
     raise SystemExit("ERROR: CUDA GPU is not available to PyTorch.")
 PY
-    # changes end
 
-    if command -v nvidia-smi >/dev/null 2>&1; then
+    if [[ "${NEXUS_SKIP_GPU_CHECK:-0}" != 1 ]] && command -v nvidia-smi >/dev/null 2>&1; then
         echo
         nvidia-smi
     fi
@@ -276,17 +346,8 @@ download_model() {
     local repo="$1"
     local destination="$2"
     source "$venv_directory/bin/activate"
-    # changes start
-    # Original lines 193-198 (removed or replaced):
-    #     if [[ -f "$destination/config.json" ]]; then
-    #         echo
-    #         echo "$repo already appears to be downloaded."
-    #         echo "  $destination"
-    #         return
-    #     fi
     # snapshot_download reuses cached files and resumes incomplete downloads.
     # A config.json alone does not prove that the model weights are complete.
-    # changes end
     info "Downloading $repo"
     model_repo="$repo" model_destination="$destination" python - <<'PY'
 import os
@@ -308,32 +369,17 @@ PY
 }
 
 download_all_models() {
-    # changes start
     if (( ${#selected_models[@]} == 0 )); then
         info "No models selected. Skipping model downloads."
         return 0
     fi
-    # changes end
     mkdir -p "$models_directory"
     info "Disk space before model downloads"
     df -h "$models_directory" || true
-    # changes start
-    # Original lines 223-237 (removed or replaced):
-    #     echo
-    #     echo "Models will be downloaded one by one:"
-    #     echo "  1. $gpt_oss_repo"
-    #     echo "  2. $qwen_repo"
-    #     echo "  3. $codellama_repo"
-    #     echo
     #     download_model "$gpt_oss_repo" "$gpt_oss_directory"
     #     download_model "$qwen_repo" "$qwen_directory"
     #     download_model "$codellama_repo" "$codellama_directory"
     #     info "All models are ready"
-    #     du -sh \
-    #         "$gpt_oss_directory" \
-    #         "$qwen_directory" \
-    #         "$codellama_directory" \
-    #         2>/dev/null || true
     for model in "${selected_models[@]}"; do
         case "$model" in
             gpt-oss-20b) download_model "$gpt_oss_repo" "$gpt_oss_directory" ;;
@@ -346,29 +392,37 @@ download_all_models() {
         du -sh "$models_directory/$model" || true
     done
     info "Selected models are ready"
-    # changes end
 }
 
-# changes start
 if (( models_only )); then
     if (( ${#selected_models[@]} == 0 )); then
         info "No models selected. Nothing to download."
         exit 0
     fi
     [[ -x "$venv_directory/bin/python" ]] || die "Install Nexus before using --models-only."
+    if [[ -n "${WORK:-}" && "${SLURM_CLUSTER_NAME:-}" == swan ]]; then
+        export HF_HOME="${HF_HOME:-$WORK/nexus-cache/huggingface}"
+    fi
+    # The Swan profile activates the existing dependency environment.
+    case "${NEXUS_PLATFORM:-auto}" in
+        swan) prepare_platform ;;
+        auto)
+            case "$(hostname -s).$(hostname -d 2>/dev/null || true)" in
+                *.swan|*.swan.*) prepare_platform ;;
+                *) if [[ "${SLURM_CLUSTER_NAME:-}" == swan ]]; then prepare_platform; fi ;;
+            esac ;;
+    esac
     download_all_models
     exit 0
 fi
-# changes end
+prepare_platform
 ensure_system_tools
 ensure_uv
 create_venv
 install_cmake
 build_nexus
 install_vllm
-# changes start
 uv pip install z3-solver huggingface-hub
-# changes end
 verify_installation
 download_all_models
 
@@ -383,12 +437,6 @@ echo
 echo "Virtual environment:"
 echo "  $venv_directory"
 echo
-# changes start
-# Original lines 260-263 (removed or replaced):
-# echo "Models:"
-# echo "  $gpt_oss_directory"
-# echo "  $qwen_directory"
-# echo "  $codellama_directory"
 if (( ${#selected_models[@]} == 0 )); then
     echo "No models downloaded in this installation."
 else
@@ -397,4 +445,3 @@ else
         echo "  $models_directory/$model"
     done
 fi
-# changes end

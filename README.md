@@ -8,7 +8,7 @@ For each target loop, Nexus attempts to synthesize either a termination witness 
 
 The following six local models are supported through vLLM. Use the exact model IDs shown below in the installation and execution commands.
 
-| Model ID | Hugging Face repository | Suggested GPU configuration on HCC |
+| Model ID | Hugging Face repository | Example GPU configuration |
 | --- | --- | --- |
 | `gpt-oss-20b` | [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) | 1 × L40S (48 GB) |
 | `gpt-oss-120b` | [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) | 1 × H200 (140 GB) |
@@ -17,7 +17,7 @@ The following six local models are supported through vLLM. Use the exact model I
 | `CodeLlama-7B-Instruct` | [codellama/CodeLlama-7b-Instruct-hf](https://huggingface.co/codellama/CodeLlama-7b-Instruct-hf) | 1 × L40S (48 GB) |
 | `Llama-3.3-70B-Instruct` | [meta-llama/Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) | 2 × H200 on the same node (280 GB total) |
 
-GPT-OSS-20B, Qwen3-8B, and CodeLlama-7B-Instruct have been run on a workstation with an NVIDIA RTX 5000 Ada GPU (32 GB). The larger-model configurations are proposed starting points for HCC/Swan and have not yet been tested there. Model support does not guarantee that a model can produce a valid proof or complete every structured response.
+GPT-OSS-20B, Qwen3-8B, and CodeLlama-7B-Instruct have been run on a workstation with an NVIDIA RTX 5000 Ada GPU (32 GB). The three larger models have completed short end-to-end pilot evaluations using the H200 configurations listed above on a Linux cluster. These are example configurations, not minimum memory requirements or a guarantee of proof quality. Actual memory requirements depend on the model, context length, and inference engine.
 
 The executable also contains an OpenAI Responses API backend with the model ID `gpt-5.6-terra` (see [OpenAI API model](#openai-api-model)). It is not part of the six-model local runner.
 
@@ -41,7 +41,7 @@ The original GPT-OSS-20B inference settings are preserved and also used for GPT-
 
 ## Requirements
 
-The default installer targets Ubuntu/Debian-based x86-64 Linux systems with an NVIDIA CUDA-capable GPU. On clusters without administrative access, the system dependencies must be provided in advance.
+The local inference installer targets x86-64 Linux systems with NVIDIA CUDA-compatible GPUs. Ubuntu/Debian is the default workstation installation path. Other Linux distributions can use preinstalled or user-space build dependencies. A site-specific profile is provided for the Holland Computing Center (HCC) Swan cluster; it is optional and is not required for ordinary installations. The supplied CUDA wheel is not a native macOS or Windows installer. Other execution environments (including WSL2) require independent validation.
 
 - C/C++ compiler with C++23 support
 - LLVM and Clang development libraries and tools (`clang`, `opt`, `llvm-dis`); LLVM/Clang 18 was used on the workstation
@@ -53,7 +53,7 @@ The default installer targets Ubuntu/Debian-based x86-64 Linux systems with an N
 - Sufficient GPU memory and disk space for the selected models
 - Network access for dependency and model downloads
 
-The installer creates a Python environment in `.venv/`, installs the vLLM 0.28.0 CUDA 12.9 wheel, its PyTorch dependencies, CPU TorchCodec 0.17.0, `z3-solver`, and `huggingface-hub`. CMake fetches OpenXLSX during the build. PyTorch, Z3, and model snapshot revisions are not explicitly pinned by the installer; record the resolved versions and model revisions for reproducible experiments.
+The installer creates a Python environment in `.venv/`, installs the vLLM 0.28.0 CUDA 12.9 wheel, its PyTorch dependencies, CPU TorchCodec 0.17.0, `z3-solver`, and `huggingface-hub`. CMake fetches OpenXLSX during the build. PyTorch, Z3, OpenXLSX, and model snapshot revisions are not explicitly pinned by the installer; record the resolved versions and model revisions for reproducible experiments. The CMake build supports both an imported shared LLVM target and component-based LLVM libraries, and matches the RTTI configuration of LLVM.
 
 ## Installation
 
@@ -70,7 +70,7 @@ Install Nexus and its dependencies without downloading any models:
 bash install_Nexus.sh
 ```
 
-The script installs the system and Python dependencies, builds Nexus, checks the software/GPU environment, and downloads only the selected models. The executable is created at `cmake-build-debug/Nexus`. Models are stored in `models/<model-id>/`.
+The script installs the system and Python dependencies, builds Nexus, checks the software/GPU environment, and downloads only the selected models. The executable is created at `cmake-build-debug/Nexus`. Models are stored in `models/<model-id>/`. Existing build and Python environments are reused when possible; set `NEXUS_REBUILD=1` to perform a clean CMake build after changing compilers or dependencies. Do not rebuild a project while a runner is active.
 
 To install Nexus and download the three smaller models:
 
@@ -85,6 +85,16 @@ bash install_Nexus.sh --models-only --models gpt-oss-120b Qwen3-32B Llama-3.3-70
 ```
 
 The `--models-only` option requires an existing installation. Use `--models none` to skip downloads, or `--models all` to download all six models. Check available storage before downloading the larger models. Model weights are not bundled with Nexus. Gated model repositories, including Llama-3.3-70B-Instruct, require appropriate Hugging Face access and authentication (a saved login or the `HF_TOKEN` environment variable). Do not commit access tokens to the repository.
+
+### Other Linux systems and clusters
+
+On Linux systems without `apt-get` or administrative privileges, first provide the build tools and development libraries listed above through the site's modules, a user-space package manager, or an administrator. Set `CC`, `CXX`, `CMAKE_PREFIX_PATH`, and compiler/linker flags as needed for the selected toolchain. Then run:
+
+```bash
+NEXUS_SKIP_SYSTEM_PACKAGES=1 bash install_Nexus.sh --models gpt-oss-20b
+```
+
+When installing in a CPU-only allocation, also set `NEXUS_SKIP_GPU_CHECK=1`. This skips both CUDA availability enforcement and `nvidia-smi`, but still checks the installed Python packages and CUDA build version. Run the actual local models on a suitable GPU allocation. For HCC Swan, the [optional site profile](#optional-hpc-example-hcc-swan) automates the tested dependency preparation.
 
 ## Execution
 
@@ -122,7 +132,7 @@ For each selected model, `run_Nexus.sh`:
 
 1. Copies the benchmark hierarchy to `results_Nexus/<model-id>/`.
 2. Starts the corresponding local vLLM server and waits for it to become ready.
-3. Runs Nexus on every `.c` file in that model's benchmark tree, excluding `generated/` directories.
+3. Runs Nexus on every `.c` file in the input benchmark tree (excluding `generated/` directories), using the corresponding copy in the model results tree.
 4. Saves generated artifacts, evaluation metrics, and a vLLM server log.
 5. Stops the server before starting the next model.
 
@@ -134,9 +144,19 @@ max syntactic refinements = 10
 max semantic refinements = 10
 ```
 
-The runner preserves the result directories and the shared `results_Nexus.xlsx` workbook. Rerunning a model reprocesses its benchmarks, replaces their generated artifacts, and updates the records for matching program paths. It does not automatically skip completed benchmarks or resume a partially completed evaluation. Back up results before independent experimental repetitions. Use a dedicated project copy with a small benchmark subset for pilot runs, or use the direct execution workflow below.
+The runner preserves the result directories and shared `results_Nexus.xlsx` workbook. By default, rerunning a model repeats its benchmarks, replaces their generated artifacts, and updates matching program paths. Other models are preserved. Use a separate project directory for independent repetitions, different benchmark subsets, or different inference configurations, and back up prior results. The executable must be a real executable inside that project's build directory (not a symlink to a different project), because it locates its grammar, Python environment and workbook relative to its canonical path. For pilot runs, use a dedicated project copy with a small benchmark subset, or use the direct execution workflow below.
 
-A project-level `flock` lock prevents overlapping runner instances from writing to the same workbook. Do not run multiple Nexus processes against the same workbook concurrently. Cross-node locking has not been tested on Swan.
+### Resume an interrupted evaluation
+
+```bash
+bash run_Nexus.sh --resume --models gpt-oss-20b
+```
+
+The runner writes per-model completion checkpoints under `.nexus-checkpoints/` during both normal and resume runs. `--resume` skips checkpointed programs; a recorded `unknown` or `timeout` is a completed research outcome, not an infrastructure failure. A nonzero process error other than Nexus's recorded timeout (exit code 124) is reported and is eligible for retry. If the server exits unexpectedly, the runner stops. A workbook backup for the in-flight program permits recovery on the next run if saving was interrupted. The runner reports a nonzero status if retryable process errors remain; inspect `.nexus-checkpoints/<model-id>/errors.tsv` for the error history. A model or transport problem reported internally as a completed Nexus verdict cannot always be distinguished from a research outcome by exit status alone; inspect the saved diagnostics when necessary.
+
+Resume is intended for the **same experiment in the same project directory**. Keep the input files, model snapshot, runtime dependencies, GPU configuration and inference settings unchanged. The runner checks a signature of the executable, grammar, runner, input files, model configuration and effective inference options; it does not hash model weights or verify all runtime library versions. Do not edit or replace the workbook, results, or checkpoints during an experiment. If moving or copying results, preserve the entire checkpoint directory and workbook together for archival purposes, but start a fresh evaluation in the new project location. Existing results made with an older runner have no completion checkpoints and are not automatically treated as completed. Back up the workbook, result directories and checkpoints before rerunning. The checkpoint mechanism does not change the Excel schema or Nexus's analysis algorithm.
+
+A project-level `flock` lock prevents overlapping runner instances from writing to the same workbook. Do not run multiple Nexus processes against the same workbook concurrently. Cross-node locking depends on the shared filesystem; submit jobs sequentially when sharing a project. The optional Swan launcher also serializes its submitted jobs per project.
 
 ### Optional runner settings
 
@@ -155,48 +175,71 @@ No overrides are required for the default configuration. The following environme
 
 The runner deliberately ignores the backend, compact JSON, token-limit, context-length, and tensor-parallel overrides for GPT-OSS to preserve its original inference and launch settings. GPT diagnostic logging is off by default. Keep inference settings fixed when comparing experimental repetitions.
 
-## Running on HCC / Swan
+## Running on a Slurm cluster
 
-The same Nexus implementation and workflow are used on the workstation and Swan. Run the three larger models one at a time. The proposed initial resources are 8 CPU cores per job, 128 GB of system RAM for a single-H200 job, 256 GB for a two-H200 job, and approximately 1 TB of working storage for model weights, dependencies, and results. These are estimates, not measured minimum requirements.
-
-### Prepare the environment
-
-Use a suitable shared working directory accessible from the compute nodes, such as a project directory under `$WORK`. Prepare the compiler, LLVM/Clang development libraries, Ninja, JSON and curl development libraries, and other required tools using the cluster's available modules or a user-space environment. Rebuild Nexus on Swan; do not reuse the workstation executable or virtual environment.
-
-Once the required system dependencies are available, the installer can skip system package installation and the PyTorch GPU-availability check while preparing the environment in a suitable CPU allocation:
+The same `install_Nexus.sh` and `run_Nexus.sh` are used on workstations and clusters. Install the dependencies in an appropriate compute allocation, keep the project on storage visible to compute nodes, and run the local-model runner inside a GPU job. Use site-specific module names, partitions, memory, GPU requests and walltime limits. For example, a generic batch script might contain the following (adapt resources and environment activation to the site):
 
 ```bash
-NEXUS_SKIP_SYSTEM_PACKAGES=1 NEXUS_SKIP_GPU_CHECK=1 \
-    bash install_Nexus.sh --models gpt-oss-120b Qwen3-32B Llama-3.3-70B-Instruct
+#!/bin/bash
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=128G
+#SBATCH --time=1-00:00:00
+
+set -e
+# Load the site's required compiler/dependency environment here.
+cd "$SLURM_SUBMIT_DIR"
+bash run_Nexus.sh --resume --models gpt-oss-120b
 ```
 
-These flags do not install missing system dependencies or fix CUDA incompatibilities. The CUDA-compatible Python packages must still import successfully. The installer may also run `nvidia-smi` if it is available. Load the same software environment in each compute job and verify GPU availability in the actual GPU allocation before running Nexus.
+Submit with `sbatch` after selecting a suitable GPU partition and GPU type. The model in this example requires adequate GPU memory, such as a single H200. For Llama-3.3-70B-Instruct, request two suitable GPUs on the same node. Use independent project directories for simultaneous jobs, or scheduler dependencies for jobs that share a workbook. Slurm allocations and model serving are separate from Nexus's per-program analysis timeout.
 
-Complete installation, model downloads, and short GPU pilot tests before starting a full evaluation. HCC-specific setup and the three larger models have not yet been validated on Swan.
+### Optional HPC example: HCC Swan
 
-### Submit GPU jobs
+Researchers with access to the University of Nebraska's [Holland Computing Center](https://hcc.unl.edu/docs/) can use the included Swan profile. It is not a prerequisite for Nexus. The profile uses Anaconda 25.3, Clang/LLVM 18, GCC 14, and a Conda dependency environment under `$NRDSTOR/nexus-deps`, with model and Python caches under `$WORK` or `$NRDSTOR`. These module/toolchain versions reflect the environment used for the H200 pilot. If the cluster changes, adjust the profile or use the generic installation path. The automated installer and batch launcher should be validated with a short pilot before a production evaluation.
 
-The following are example SLURM submissions using Swan's shared `gpu` partition and H200 feature. Submit from the project root with the required environment loaded. Start with short pilot jobs on a small benchmark set; the walltimes below are examples for longer evaluations, not measured runtimes.
+From the login node, obtain a CPU allocation for installation and downloads:
 
 ```bash
-sbatch --job-name=nexus-120b --partition=gpu --constraint=gpu_h200 \
-    --nodes=1 --gres=gpu:1 --cpus-per-task=8 --mem=128G --time=7-00:00:00 \
-    --wrap='bash run_Nexus.sh --models gpt-oss-120b'
-
-sbatch --job-name=nexus-qwen32 --partition=gpu --constraint=gpu_h200 \
-    --nodes=1 --gres=gpu:1 --cpus-per-task=8 --mem=128G --time=7-00:00:00 \
-    --wrap='bash run_Nexus.sh --models Qwen3-32B'
-
-sbatch --job-name=nexus-llama70 --partition=gpu --constraint=gpu_h200 \
-    --nodes=1 --gres=gpu:2 --cpus-per-task=8 --mem=256G --time=7-00:00:00 \
-    --wrap='bash run_Nexus.sh --models Llama-3.3-70B-Instruct'
+srun --partition=batch --qos=short --nodes=1 --ntasks=1 \
+    --cpus-per-task=8 --mem=32G --time=03:00:00 --pty bash
 ```
 
-Submit the jobs sequentially (wait for each to finish, or use SLURM job dependencies) when using the same project and workbook. For the three smaller models, a single L40S can be requested with `--constraint=gpu_l40s --gres=gpu:1`. If HCC provides a reservation, use the reservation name and submission instructions supplied by HCC.
+In the allocation, clone or enter a project in shared working storage, then install:
 
-Swan's published shared-partition job limit is seven days. A two-week node reservation does not necessarily permit a single two-week job. Plan benchmark batches in advance if a model's evaluation may exceed the permitted walltime; the current runner does not automatically checkpoint or resume. The runner also has a 900-second vLLM startup wait, which should be checked during the larger-model pilot tests.
+```bash
+cd "$WORK"
+git clone https://github.com/negarfathi/Nexus.git
+cd Nexus
+NEXUS_PLATFORM=swan bash install_Nexus.sh --models gpt-oss-120b Qwen3-32B
+```
 
-See the official HCC documentation for [GPU job submission](https://hcc.unl.edu/docs/submitting_jobs/submitting_gpu_jobs/) and [partition limits](https://hcc.unl.edu/docs/submitting_jobs/partitions/).
+Omit `git clone` if the project is already present. The profile loads the modules, creates or reuses the Conda dependency environment, configures the GCC toolchain and Conda linker paths, builds Nexus, and installs the Python packages. It does not require `sudo` and defers GPU availability checks to execution. `NEXUS_PLATFORM=auto` (the default) detects typical Swan hostnames or the Swan cluster name. Optional site overrides: `NEXUS_SWAN_CONDA_ENV`, `NEXUS_SWAN_GCC_ROOT`, and standard cache environment variables.
+
+For a gated model, request access on Hugging Face and use a read token if required. For example, from the CPU allocation:
+
+```bash
+read -rsp 'Hugging Face token: ' HF_TOKEN; echo
+export HF_TOKEN
+NEXUS_PLATFORM=swan bash install_Nexus.sh --models-only --models Llama-3.3-70B-Instruct
+unset HF_TOKEN
+```
+
+Do not commit tokens, model weights, environments, caches, result files, or checkpoint directories. Exit the compute allocation after installation, then submit from the project's root on the login node:
+
+```bash
+bash run_Nexus_Swan.slurm gpt-oss-120b
+bash run_Nexus_Swan.slurm Qwen3-32B
+bash run_Nexus_Swan.slurm Llama-3.3-70B-Instruct
+```
+
+The launcher calls `sbatch` itself, requests one H200 and 128 GB RAM for GPT-OSS-120B or Qwen3-32B, two H200s and 256 GB RAM for Llama-3.3-70B-Instruct, and one L40S and 128 GB RAM for each smaller model. It requests eight CPU cores. These resource choices are starting configurations, not minimum requirements. The three large-model configurations have completed pilot tests. The launcher uses a Slurm `singleton` dependency to serialize jobs submitted by the same user from the same project directory, so they do not concurrently write the workbook. Do not invoke it as `sbatch run_Nexus_Swan.slurm MODEL` or submit a nested job from a compute allocation.
+
+The default walltime is seven days; choose a shorter walltime for a pilot, for example `NEXUS_SWAN_TIME=02:00:00 bash run_Nexus_Swan.slurm gpt-oss-120b` in a dedicated project with a small benchmark set. If a job is interrupted, resubmit with `bash run_Nexus_Swan.slurm gpt-oss-120b --resume`. If a reservation is provided, set `NEXUS_SWAN_RESERVATION` to its actual name. Ordinary shared GPU access does not require a dedicated reservation, but queue times vary. The default seven-day walltime is a scheduler limit, not a predicted runtime. Consult the site's current policies and maintenance schedule before submitting.
+
+The launcher selects a local vLLM port from the Slurm job ID unless `NEXUS_PORT` is set. Monitor jobs with `squeue -u "$USER"`; batch logs are written to `slurm_logs/<job-id>-<model-id>.log`. Batch jobs continue independently of the submitting terminal. Download the results and checkpoint directory from shared storage when finished; cluster work storage may be subject to purge policies. See [HCC GPU job submission](https://hcc.unl.edu/docs/submitting_jobs/submitting_gpu_jobs/) and [partition limits](https://hcc.unl.edu/docs/submitting_jobs/partitions/).
 
 ## Custom input usage
 
@@ -311,13 +354,29 @@ results_Nexus/
     <model-id>_vllm.log
 ```
 
-Each model's server log is written at the top level of `results_Nexus/`. Its contents are replaced when that model's server starts again.
+Each model's server log is written at the top level of `results_Nexus/`. Its contents are replaced for a normal rerun; a resume that restarts the server preserves the previous log with a timestamped suffix. Slurm launcher logs are separate in `slurm_logs/`. Completion checkpoints and retryable error history are stored in `.nexus-checkpoints/`.
 
 ### Excel summary
 
 Nexus records evaluation results in `results_Nexus.xlsx` at the project root. The workbook contains a separate worksheet for each evaluated model. Recorded metrics include program paths, loop counts, initial and final verdicts, analysis times, synthesis and refinement calls, LLM latency, input/output token usage, and cost fields.
 
-The final verdict is `terminating`, `non-terminating`, `unknown`, `timeout`, or `error`. Runtime and model outputs may vary across machines and repetitions. Token usage for interrupted or timed-out requests may be unavailable when the server does not return a completed response.
+The final verdict is `terminating`, `non-terminating`, `unknown`, `timeout`, or `error`. Runtime and model outputs may vary across machines and repetitions. Token usage for interrupted or timed-out requests may be unavailable when the server does not return a completed response. Ground-truth fields in the current recorder may be blank; use the benchmark metadata to determine the expected verdict when evaluating accuracy. Do not interpret `unknown` as a proof of the opposite verdict.
+
+### Copy results from a remote machine
+
+After the relevant jobs finish, copy `results_Nexus.xlsx`, `results_Nexus/`, `.nexus-checkpoints/`, and (if used) `slurm_logs/` to a durable backup. For example, from a remote project directory:
+
+```bash
+tar -czf nexus-results.tar.gz results_Nexus.xlsx results_Nexus .nexus-checkpoints
+```
+
+Then from the local computer, using the actual account, host and remote project path:
+
+```bash
+scp user@cluster.example.edu:/path/to/Nexus/nexus-results.tar.gz .
+```
+
+Do not archive or transfer the large `models/` directory or `.venv/` unless needed. Keep code, model revisions and configuration information for reproducibility.
 
 ## Baseline evaluation
 

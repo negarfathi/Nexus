@@ -133,9 +133,15 @@ target_include_directories(Nexus
 )
 
 # Libraries
+if(TARGET LLVM)
+    set(NEXUS_LLVM_LIBS LLVM)
+else()
+    llvm_map_components_to_libnames(NEXUS_LLVM_LIBS core support irreader analysis)
+endif()
+
 target_link_libraries(Nexus
         PRIVATE
-        LLVM
+        ${NEXUS_LLVM_LIBS}
         clangAST
         clangFrontend
         clangTooling
@@ -143,3 +149,12 @@ target_link_libraries(Nexus
         CURL::libcurl
         OpenXLSX::OpenXLSX
 )
+
+# Match the RTTI configuration of the LLVM/Clang build.
+if(DEFINED LLVM_ENABLE_RTTI AND NOT LLVM_ENABLE_RTTI)
+    if(MSVC)
+        target_compile_options(Nexus PRIVATE /GR-)
+    else()
+        target_compile_options(Nexus PRIVATE -fno-rtti)
+    endif()
+endif()
