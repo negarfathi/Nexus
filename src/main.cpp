@@ -237,7 +237,7 @@ static void checkTimeout() {
     }
 }
 
-static int recordResult(ResultRecorder& resultRecorder, ProgramResult& programResult, std::vector<LoopResult>& loopResults, const std::string& llmModel, const std::filesystem::path& resultsPath) {
+static int recordResult(ResultRecorder& resultRecorder, ProgramResult& programResult, std::vector<LoopResult>& loopResults, const std::string& sheetName, const std::filesystem::path& resultsPath) {
     for (auto& loopResult : loopResults) {
         loopResult.finalAnalysisTime = loopResult.loopInformationExtractionTime + loopResult.initialSynthesisTime + loopResult.syntacticRefinementTime + loopResult.semanticRefinementTime + loopResult.syntacticCheckTime + loopResult.semanticCheckTime;
     }
@@ -271,7 +271,7 @@ static int recordResult(ResultRecorder& resultRecorder, ProgramResult& programRe
     std::cout << "Verdict: " << programResult.finalVerdict << "\n";
     std::cout << "Runtime: " << programResult.finalAnalysisTime << " milliseconds\n";
 
-    if (!resultRecorder.record(programResult, loopResults, llmModel, resultsPath)) {
+    if (!resultRecorder.record(programResult, loopResults, sheetName, resultsPath)) {
         std::cerr << "Failed to record experiment results.\n";
         return 1;
     }
@@ -307,18 +307,38 @@ static bool hasTerminatingParent(const std::string& unresolvedLoopId, const std:
 }
 
 int main(int argc, char *argv[]) {
-    if (argc < 6) {
+    if (argc < 6 || argc > 7) {
         // changes start
         // Original lines 311-311 (removed or replaced):
         //         std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|Qwen3-8B|CodeLlama-7B-Instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s)\n";
-        std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|gpt-oss-120b|Qwen3-8B|Qwen3-32B|CodeLlama-7B-Instruct|Llama-3.3-70B-Instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s)\n";
+        std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|gpt-oss-120b|Qwen3-8B|Qwen3-32B|CodeLlama-7B-Instruct|Llama-3.3-70B-Instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s) [run-id=N]\n";
         // changes end
         return 1;
     }
 
     startTime = std::chrono::steady_clock::now();
 
-    std::string llmModel;
+    const std::string modelArgument = argv[2];
+    if (modelArgument.rfind("llm-model=", 0) != 0 || modelArgument.size() == 10) {
+        std::cerr << "Invalid llm-model argument.\n";
+        return 1;
+    }
+    const std::string llmModel = modelArgument.substr(10);
+    std::string sheetName = llmModel;
+    if (argc == 7) {
+        const std::string runArgument = argv[6];
+        const std::string runId = runArgument.rfind("run-id=", 0) == 0 ? runArgument.substr(7) : "";
+        if (runId.empty() || runId.size() > 5 || runId[0] == '0' ||
+            runId.find_first_not_of("0123456789") != std::string::npos) {
+            std::cerr << "run-id must be a positive integer (1..99999).\n";
+            return 1;
+        }
+        sheetName += "_Run" + runId;
+        if (sheetName.size() > 31 || sheetName.find_first_of("[]:*?/\\") != std::string::npos) {
+            std::cerr << "Invalid Excel worksheet name.\n";
+            return 1;
+        }
+    }
     std::filesystem::path resultsPath;
 
     ProgramResult programResult;
@@ -347,9 +367,6 @@ int main(int argc, char *argv[]) {
         std::string cName = cPath.stem().string();
         std::string cExtension = cPath.extension().string();
         std::filesystem::path cDirectory = cPath.parent_path();
-
-        llmModel = argv[2];
-        llmModel.erase(llmModel.find("llm-model="), std::string("llm-model=").length());
 
         std::string maxSyntacticRefinementsStr = argv[3];
         maxSyntacticRefinementsStr.erase(maxSyntacticRefinementsStr.find("max-syntactic-refinements="), std::string("max-syntactic-refinements=").length());
@@ -432,7 +449,7 @@ int main(int argc, char *argv[]) {
             programResult.analyzedLoops = 0;
             programResult.finalVerdict = "terminating";
             std::cout << "No recurring CFG cycle; termination certified structurally for all entry functions.\n";
-            return recordResult(resultRecorder, programResult, loopResults, llmModel, resultsPath);
+            return recordResult(resultRecorder, programResult, loopResults, sheetName, resultsPath);
         }
         // <<< NEXUS CHANGE END [2.5.2 - accept only certified finite acyclic entries]
         std::cout << "Ordering loop information..." << "\n";
@@ -817,7 +834,7 @@ int main(int argc, char *argv[]) {
                     programResult.finalVerdict = "non-terminating";
                     std::cout << "Loop " << loopInformation.id << " is non-terminating.\n";
 
-                    return recordResult(resultRecorder, programResult, loopResults, llmModel, resultsPath);
+                    return recordResult(resultRecorder, programResult, loopResults, sheetName, resultsPath);
                 }
 
                 // >>> NEXUS CHANGE BEGIN [4.5 - unsupported extraction does not invite witness repair]
@@ -860,7 +877,7 @@ int main(int argc, char *argv[]) {
             programResult.finalVerdict = "terminating";
         }
 
-        return recordResult(resultRecorder, programResult, loopResults, llmModel, resultsPath);
+        return recordResult(resultRecorder, programResult, loopResults, sheetName, resultsPath);
     }
 
     catch (const TimeoutException& ex) {
@@ -872,7 +889,7 @@ int main(int argc, char *argv[]) {
 
         std::cerr << ex.what() << "\n";
 
-        const int recordingExitCode = recordResult(resultRecorder, programResult, loopResults, llmModel, resultsPath);
+        const int recordingExitCode = recordResult(resultRecorder, programResult, loopResults, sheetName, resultsPath);
 
         if (recordingExitCode != 0) {
             return recordingExitCode;
@@ -887,7 +904,7 @@ int main(int argc, char *argv[]) {
     catch (const UnsupportedControlFlowError& ex) {
         programResult.finalVerdict = "unknown";
         std::cerr << "Unsupported extraction: " << ex.what() << "\n";
-        return recordResult(resultRecorder, programResult, loopResults, llmModel, resultsPath);
+        return recordResult(resultRecorder, programResult, loopResults, sheetName, resultsPath);
     }
     // <<< NEXUS CHANGE END [2.5.1 - report unsupported no-loop CFG as unknown]
     catch (const std::exception& ex) {
@@ -899,7 +916,7 @@ int main(int argc, char *argv[]) {
 
         std::cerr << ex.what() << "\n";
 
-        const int recordingExitCode = recordResult(resultRecorder, programResult, loopResults, llmModel, resultsPath);
+        const int recordingExitCode = recordResult(resultRecorder, programResult, loopResults, sheetName, resultsPath);
 
         if (recordingExitCode != 0) {
             return recordingExitCode;

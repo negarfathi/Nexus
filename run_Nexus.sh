@@ -18,9 +18,11 @@ port="${NEXUS_PORT:-8000}"
 all_models=(gpt-oss-20b gpt-oss-120b Qwen3-8B Qwen3-32B CodeLlama-7B-Instruct Llama-3.3-70B-Instruct)
 
 usage() {
-    echo "Usage: bash run_Nexus.sh [--resume] --models MODEL ... | none | all"
+    echo "Usage: bash run_Nexus.sh [--resume] [--run N] --models MODEL ... | none | all"
     echo "Run the selected models sequentially; preserve the shared Excel workbook."
-    echo "  --resume        Skip checkpointed results from the same experiment."
+    echo "  --run N         Repetition number (default 1, range 1..99999)."
+    echo "  --resume        Continue the selected repetition; skip completed benchmarks."
+    echo "Existing repetitions are never reset; select a new --run or use --resume."
     echo "  --models none   Do not run any models."
     echo "  --models all    Select all six models."
     echo "  --help          Show this help."
@@ -42,10 +44,19 @@ if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
     exit 0
 fi
 resume=0
-if [[ "${1:-}" == --resume ]]; then
-    resume=1
-    shift
-fi
+run_id=1
+run_seen=0
+while (( $# )); do
+    case "$1" in
+        --resume) resume=1; shift ;;
+        --run)
+            [[ $run_seen == 0 && $# -ge 2 && "${2:-}" =~ ^[1-9][0-9]{0,4}$ ]] || {
+                echo "--run requires one integer in 1..99999." >&2; exit 1;
+            }
+            run_id="$2"; run_seen=1; shift 2 ;;
+        *) break ;;
+    esac
+done
 selected_models=()
 if (( $# == 0 )); then
     usage
@@ -224,6 +235,17 @@ raise SystemExit(0 if ok else 1)
 PY_CHECK_XLSX
 }
 
+workbook_has_sheet() {
+    [[ -f "$excel_file" ]] || return 1
+    "$venv_directory/bin/python" - "$excel_file" "$1" <<'PY_SHEET'
+import sys, zipfile, xml.etree.ElementTree as ET
+with zipfile.ZipFile(sys.argv[1]) as z:
+    root = ET.fromstring(z.read("xl/workbook.xml"))
+    raise SystemExit(0 if any(e.get("name", "").casefold() == sys.argv[2].casefold()
+                              for e in root.findall(".//{*}sheet")) else 1)
+PY_SHEET
+}
+
 restore_pending
 rm -rf "$committed"
 # Staging directories left before the transaction began are not committed.
@@ -254,7 +276,7 @@ experiment_signature() {
             ;;
     esac
     {
-        printf '%s\n' "$root_directory" "$llm_model" "$reasoning_parser" \
+        printf '%s\n' "$root_directory" "$llm_model" "$run_id" "$reasoning_parser" \
             "$timeout" "$max_syntactic_refinements" "$max_semantic_refinements" \
             "$effective_tp" "$effective_context" "${NEXUS_MAX_OUTPUT_TOKENS:-}" \
             "${NEXUS_STRUCTURED_OUTPUT_BACKEND:-}" "${NEXUS_DISABLE_JSON_WHITESPACE:-}" \
@@ -311,7 +333,7 @@ start_server() {
     local model_directory="$1"
     local llm_model="$2"
     local reasoning_parser="$3"
-    local server_log="$results_directory/${llm_model}_vllm.log"
+    local server_log="$results_directory/$llm_model/Run$run_id/vllm.log"
     local tensor_parallel_size=1
     if [[ "$llm_model" == "Llama-3.3-70B-Instruct" ]]; then
         tensor_parallel_size=2
@@ -371,7 +393,7 @@ run_model() {
     local model_directory="$1"
     local llm_model="$2"
     local reasoning_parser="$3"
-    local model_benchmarks_directory="$results_directory/$llm_model"
+    local model_benchmarks_directory="$results_directory/$llm_model/Run$run_id"
     # Model-local defaults are exported to both vLLM and the Nexus executable.
     # Bash restores the caller's variables when run_model returns.
     case "$llm_model" in
@@ -400,31 +422,48 @@ run_model() {
             ;;
     esac
     validate_inference_options
-    local state="$checkpoint_root/$llm_model"
+    local state="$checkpoint_root/$llm_model/Run$run_id"
+    local sheet_name="${llm_model}_Run${run_id}"
     local signature
     signature="$(experiment_signature "$model_directory" "$llm_model" "$reasoning_parser")"
-    if (( resume )) && [[ -f "$state/signature" ]]; then
-        if [[ "$(cat "$state/signature")" != "$signature" ]]; then
-            echo "Resume refused for $llm_model: experiment files/settings changed. Use a new run or restore the original configuration." >&2
+    # Check the actual workbook for this repetition before touching output.
+    local sheet_exists=0
+    if workbook_has_sheet "$sheet_name"; then sheet_exists=1; fi
+    if [[ -f "$state/signature" ]]; then
+        if (( ! resume )); then
+            echo "Run already exists: $llm_model Run$run_id. Use --resume or a new --run." >&2
             exit 1
         fi
-        if [[ ! -f "$excel_file" ]] && [[ -n "$(find "$state/done" -type f -print -quit)" ]]; then
-            echo "Resume refused: checkpointed records exist but workbook is missing." >&2
+        if [[ "$(cat "$state/signature")" != "$signature" ]]; then
+            echo "Resume refused for $llm_model Run$run_id: experiment files/settings changed." >&2
             exit 1
+        fi
+        if [[ -d "$state/done" && -n "$(find "$state/done" -type f ! -name '*.tmp' -print -quit)" ]]; then
+            if (( ! sheet_exists )) || [[ ! -d "$model_benchmarks_directory" ]]; then
+                echo "Resume refused: checkpointed records exist but their sheet or results directory is missing." >&2
+                exit 1
+            fi
         fi
     else
-        # Normal runs deliberately repeat the selected model; other models
-        # and their checkpoints remain untouched.
-        rm -rf "$state"
-        mkdir -p "$state/done"
-        printf '%s\n' "$signature" > "$state/signature"
+        # Never adopt or overwrite orphaned results (including a manually made sheet).
+        if [[ -e "$state" || -e "$model_benchmarks_directory" ]] || (( sheet_exists )); then
+            echo "Run has results or state without a signature; restore the matching backup or choose a new --run." >&2
+            exit 1
+        fi
+        mkdir -p "$(dirname "$state")"
+        # Publish the initial state atomically, before any output is written.
+        local initial_state
+        initial_state="$(mktemp -d "$(dirname "$state")/.init.XXXXXX")"
+        mkdir "$initial_state/done"
+        printf '%s\n' "$signature" > "$initial_state/signature"
+        mv -T "$initial_state" "$state"
     fi
     mkdir -p "$model_benchmarks_directory" "$state/done"
     cp -r "$benchmarks_directory"/. "$model_benchmarks_directory/"
     local source_input relative_path source_code source_directory marker key rc
     local completed=0 skipped=0 failed=0 server_started=0
     echo
-    echo "Starting model: $llm_model"
+    echo "Starting model: $llm_model Run$run_id"
     while IFS= read -r -d '' source_input; do
         relative_path="${source_input#$benchmarks_directory/}"
         source_code="$model_benchmarks_directory/$relative_path"
@@ -432,7 +471,7 @@ run_model() {
         key="$(printf '%s' "$relative_path" | sha256sum | cut -d ' ' -f 1)"
         marker="$state/done/$key"
         if (( resume )) && [[ -f "$marker" ]]; then
-            echo "Skipping completed: $llm_model -> $relative_path"
+            echo "Skipping completed: $llm_model Run$run_id -> $relative_path"
             skipped=$((skipped + 1))
             continue
         fi
@@ -447,17 +486,17 @@ run_model() {
         fi
         begin_record "$marker"
         rm -rf "$source_directory/generated"
-        echo "$llm_model -> $relative_path"
+        echo "$llm_model Run$run_id -> $relative_path"
         # Exit 124 is Nexus's recorded timeout verdict, not an external kill.
         if VLLM_BASE_URL="http://$host:$port" \
             "$nexus_binary" "$source_code" "llm-model=$llm_model" \
             "max-syntactic-refinements=$max_syntactic_refinements" \
-            "max-semantic-refinements=$max_semantic_refinements" "timeout=$timeout"; then
+            "max-semantic-refinements=$max_semantic_refinements" "timeout=$timeout" "run-id=$run_id"; then
             rc=0
         else
             rc=$?
         fi
-        if (( rc == 0 || rc == 124 )) && [[ -s "$excel_file" ]] && kill -0 "$server_pid" 2>/dev/null; then
+        if (( rc == 0 || rc == 124 )) && workbook_has_sheet "$sheet_name" && kill -0 "$server_pid" 2>/dev/null; then
             printf 'exit=%s\npath=%s\n' "$rc" "$relative_path" > "$marker.tmp"
             mv -f "$marker.tmp" "$marker"
             commit_record
@@ -465,15 +504,19 @@ run_model() {
         else
             # A process error is retryable. Keep a valid recorded error row;
             # restore the last committed workbook if it cannot be read.
-            if workbook_valid; then
+            if workbook_valid && workbook_has_sheet "$sheet_name"; then
                 commit_record
             else
                 restore_pending
             fi
             printf '%s\t%s\n' "$rc" "$relative_path" >> "$state/errors.tsv"
-            echo "Benchmark failed (exit $rc): $relative_path; retry with --resume." >&2
+            echo "Benchmark failed (exit $rc or missing run worksheet/server): $relative_path; retry with --resume." >&2
             had_errors=1
             failed=$((failed + 1))
+            if (( rc == 0 || rc == 124 )) && ! workbook_has_sheet "$sheet_name"; then
+                echo "Expected worksheet missing. Rebuild Nexus with the matching Multi-Run source before retrying." >&2
+                exit 1
+            fi
             if ! kill -0 "$server_pid" 2>/dev/null; then
                 echo "vLLM stopped unexpectedly for $llm_model." >&2
                 exit 1
@@ -484,7 +527,7 @@ run_model() {
     stop_server
     if (( server_started )); then sleep 5; fi
 
-    echo "Finished model: $llm_model"
+    echo "Finished model: $llm_model Run$run_id"
 }
 
 for model in "${selected_models[@]}"; do
@@ -499,7 +542,7 @@ done
 
 echo
 if (( had_errors )); then
-    echo "Finished with retryable benchmark errors (see .nexus-checkpoints/*/errors.tsv)." >&2
+    echo "Finished with retryable benchmark errors (see .nexus-checkpoints/*/Run*/errors.tsv)." >&2
 else
     echo "Finished."
 fi

@@ -9,8 +9,10 @@ excel_file="$root_directory/results_baselines.xlsx"
 
 timeout=600
 
-athena_image="coar:svcomp"
+coar_image="coar:svcomp"
+athena_image="$coar_image"
 athena_configuration="${ATHENA_CONFIGURATION:-athena_termcomp.json}"
+muval_image="$coar_image"
 proton_image="proton"
 uautomizer_image="uautomizer"
 aprove_image="aprove"
@@ -32,6 +34,7 @@ rm -rf "$results_directory"
 
 mkdir -p \
     "$results_directory/Athena" \
+    "$results_directory/MuVal" \
     "$results_directory/PROTON" \
     "$results_directory/UAutomizer" \
     "$results_directory/AProVE" \
@@ -39,6 +42,7 @@ mkdir -p \
     "$results_directory/2LS"
 
 cp -r "$benchmarks_directory"/. "$results_directory/Athena/"
+cp -r "$benchmarks_directory"/. "$results_directory/MuVal/"
 cp -r "$benchmarks_directory"/. "$results_directory/PROTON/"
 cp -r "$benchmarks_directory"/. "$results_directory/UAutomizer/"
 cp -r "$benchmarks_directory"/. "$results_directory/AProVE/"
@@ -52,7 +56,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 excel_file = sys.argv[1]
 
-baselines = ["Athena", "PROTON", "UAutomizer", "AProVE", "CPAchecker", "2LS"]
+baselines = ["Athena", "MuVal", "PROTON", "UAutomizer", "AProVE", "CPAchecker", "2LS"]
 
 wb = Workbook()
 wb.remove(wb.active)
@@ -85,7 +89,7 @@ results = Path(sys.argv[1])
 excel_file = Path(sys.argv[2])
 relative_path = Path(sys.argv[3])
 
-baselines = ["Athena", "PROTON", "UAutomizer", "AProVE", "CPAchecker", "2LS"]
+baselines = ["Athena", "MuVal", "PROTON", "UAutomizer", "AProVE", "CPAchecker", "2LS"]
 
 def parse_result(baseline, text):
     lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -96,6 +100,12 @@ def parse_result(baseline, text):
         for line in reversed(lines):
             if pattern.fullmatch(line):
                 return line
+        return "ERROR"
+    if baseline == "MuVal":
+        pattern = re.compile(r"^(YES|NO|MAYBE|TIMEOUT|ERROR)$", re.I)
+        for line in reversed(lines):
+            if pattern.fullmatch(line):
+                return line.upper()
         return "ERROR"
     if baseline == "PROTON":
         pattern = re.compile(r"^(TRUE|FALSE\(termination\)|INCONCLUSIVE|Terminated|INTERNAL-ERROR)$", re.I)
@@ -205,6 +215,48 @@ PY
         ' _ "$timeout" "$filename" "$athena_configuration" > "$output_file" 2>&1
     exit_code=$?
     if [[ $exit_code -eq 124 ]]; then
+        printf '\nTIMEOUT\n' >> "$output_file"
+    elif [[ $exit_code -ne 0 ]]; then
+        printf '\nERROR\n' >> "$output_file"
+    fi
+    end_time=$(date +%s%N)
+    elapsed_time=$(((end_time - start_time) / 1000000))
+    echo "Runtime: $elapsed_time milliseconds" >> "$output_file"
+
+    echo "MuVal is running..."
+    result_directory="$results_directory/MuVal/$relative_directory"
+    output_file="$result_directory/${stem}.txt"
+    start_time=$(date +%s%N)
+    docker run --rm --platform linux/amd64 \
+        -v "$result_directory:/inputs" \
+        -w /opt/coar \
+        -e LC_ALL=C \
+        --entrypoint /usr/bin/timeout \
+        "$muval_image" \
+        --verbose -k 5s "${timeout}s" /bin/bash -c '
+            set -Eeuo pipefail
+            llvm_bin=/opt/coar/bin/llvm-3.6.2/bin
+            export PATH="$llvm_bin:$PATH"
+            work_directory=$(mktemp -d)
+            # Compile the original C input, without Ptr2Arr or Athena.
+            "$llvm_bin/clang" -Wall -Wextra -m64 -c -emit-llvm -O0 \
+                "$1" -o "$work_directory/input.bc"
+            "$llvm_bin/opt" -mem2reg -tailcallelim \
+                "$work_directory/input.bc" -o "$work_directory/input_opt.bc"
+            (
+                cd "$work_directory"
+                /opt/coar/bin/llvm2kittel --no-slicing --eager-inline --t2 \
+                    input_opt.bc > input.t2
+            )
+            test -s "$work_directory/input.t2"
+            # Preserve the generated T2 next to the copied benchmark.
+            cp "$work_directory/input.t2" "$2"
+            exec /opt/coar/bin/coar \
+                -c config/solver/muval_yesno.json \
+                -p ltsterm "$work_directory/input.t2"
+        ' _ "/inputs/$filename" "/inputs/${stem}.t2" > "$output_file" 2>&1
+    exit_code=$?
+    if [[ $exit_code -eq 124 ]] || { [[ $exit_code -eq 137 ]] && grep -q '^timeout: sending signal' "$output_file"; }; then
         printf '\nTIMEOUT\n' >> "$output_file"
     elif [[ $exit_code -ne 0 ]]; then
         printf '\nERROR\n' >> "$output_file"

@@ -130,7 +130,7 @@ Both scripts accept `--help`. Model IDs are case-sensitive; `none` and `all` are
 
 For each selected model, `run_Nexus.sh`:
 
-1. Copies the benchmark hierarchy to `results_Nexus/<model-id>/`.
+1. Copies the benchmark hierarchy to `results_Nexus/<model-id>/RunN/`.
 2. Starts the corresponding local vLLM server and waits for it to become ready.
 3. Runs Nexus on every `.c` file in the input benchmark tree (excluding `generated/` directories), using the corresponding copy in the model results tree.
 4. Saves generated artifacts, evaluation metrics, and a vLLM server log.
@@ -144,17 +144,26 @@ max syntactic refinements = 10
 max semantic refinements = 10
 ```
 
-The runner preserves the result directories and shared `results_Nexus.xlsx` workbook. By default, rerunning a model repeats its benchmarks, replaces their generated artifacts, and updates matching program paths. Other models are preserved. Use a separate project directory for independent repetitions, different benchmark subsets, or different inference configurations, and back up prior results. The executable must be a real executable inside that project's build directory (not a symlink to a different project), because it locates its grammar, Python environment and workbook relative to its canonical path. For pilot runs, use a dedicated project copy with a small benchmark subset, or use the direct execution workflow below.
+The runner uses one shared `results_Nexus.xlsx` workbook, with a worksheet named `<model-id>_RunN` for each model/repetition. `--run N` selects a positive repetition number (1..99999, subject to the Excel sheet-name limit); the default is `1`. Existing repetitions are never reset: use `--resume` for an existing run or choose a new number for a new repetition. The model name sent to vLLM and all inference/analysis settings are unchanged. For example:
+
+```bash
+bash run_Nexus.sh --run 2 --models gpt-oss-20b
+bash run_Nexus.sh --run 3 --models gpt-oss-20b
+```
+
+For different benchmark subsets or inference configurations, use a separate project directory and back up prior results. The executable must be a real executable inside that project's build directory (not a symlink to a different project), because it locates its grammar, Python environment and workbook relative to its canonical path. For pilot runs, use a dedicated project copy with a small benchmark subset, or use the direct execution workflow below.
+
+Before upgrading from the old single-run layout, archive its workbook, results, logs and checkpoints and start a fresh evaluation using the rebuilt executable. Old checkpoints are not migrated to Run1 and cannot resume the new layout.
 
 ### Resume an interrupted evaluation
 
 ```bash
-bash run_Nexus.sh --resume --models gpt-oss-20b
+bash run_Nexus.sh --resume --run 2 --models gpt-oss-20b
 ```
 
-The runner writes per-model completion checkpoints under `.nexus-checkpoints/` during both normal and resume runs. `--resume` skips checkpointed programs; a recorded `unknown` or `timeout` is a completed research outcome, not an infrastructure failure. A nonzero process error other than Nexus's recorded timeout (exit code 124) is reported and is eligible for retry. If the server exits unexpectedly, the runner stops. A workbook backup for the in-flight program permits recovery on the next run if saving was interrupted. The runner reports a nonzero status if retryable process errors remain; inspect `.nexus-checkpoints/<model-id>/errors.tsv` for the error history. A model or transport problem reported internally as a completed Nexus verdict cannot always be distinguished from a research outcome by exit status alone; inspect the saved diagnostics when necessary.
+The runner writes per-model, per-run completion checkpoints under `.nexus-checkpoints/` during both normal and resume runs. `--resume` skips checkpointed programs within the selected repetition; a recorded `unknown` or `timeout` is a completed research outcome, not an infrastructure failure. A nonzero process error other than Nexus's recorded timeout (exit code 124) is reported and is eligible for retry. If the server exits unexpectedly, the runner stops. A workbook backup for the in-flight program permits recovery on the next run if saving was interrupted. The runner reports a nonzero status if retryable process errors remain; inspect `.nexus-checkpoints/<model-id>/RunN/errors.tsv` for the error history. A model or transport problem reported internally as a completed Nexus verdict cannot always be distinguished from a research outcome by exit status alone; inspect the saved diagnostics when necessary.
 
-Resume is intended for the **same experiment in the same project directory**. Keep the input files, model snapshot, runtime dependencies, GPU configuration and inference settings unchanged. The runner checks a signature of the executable, grammar, runner, input files, model configuration and effective inference options; it does not hash model weights or verify all runtime library versions. Do not edit or replace the workbook, results, or checkpoints during an experiment. If moving or copying results, preserve the entire checkpoint directory and workbook together for archival purposes, but start a fresh evaluation in the new project location. Existing results made with an older runner have no completion checkpoints and are not automatically treated as completed. Back up the workbook, result directories and checkpoints before rerunning. The checkpoint mechanism does not change the Excel schema or Nexus's analysis algorithm.
+Resume is intended for the **same model and repetition in the same project directory**. Keep the input files, model snapshot, runtime dependencies, GPU configuration and inference settings unchanged. The runner checks a signature of the run ID, executable, grammar, runner, input files, model configuration and effective inference options; it does not hash model weights or verify all runtime library versions. Do not edit or replace the workbook, results, or checkpoints during an experiment. If moving or copying results, preserve the entire checkpoint directory and workbook together for archival purposes, but start a fresh evaluation in the new project location. Existing results made with an older runner are not automatically treated as completed in the new layout. Back up the workbook, result directories and checkpoints before rerunning. The checkpoint mechanism does not change the Excel schema or Nexus's analysis algorithm.
 
 A project-level `flock` lock prevents overlapping runner instances from writing to the same workbook. Do not run multiple Nexus processes against the same workbook concurrently. Cross-node locking depends on the shared filesystem; submit jobs sequentially when sharing a project. The optional Swan launcher also serializes its submitted jobs per project.
 
@@ -230,16 +239,16 @@ unset HF_TOKEN
 Do not commit tokens, model weights, environments, caches, result files, or checkpoint directories. Exit the compute allocation after installation, then submit from the project's root on the login node:
 
 ```bash
-bash run_Nexus_Swan.slurm gpt-oss-120b
-bash run_Nexus_Swan.slurm Qwen3-32B
-bash run_Nexus_Swan.slurm Llama-3.3-70B-Instruct
+bash run_Nexus_Swan.slurm --models \
+    gpt-oss-120b:3 Qwen3-32B:1 Llama-3.3-70B-Instruct:1 \
+    gpt-oss-20b:1 Qwen3-8B:1 CodeLlama-7B-Instruct:1
 ```
 
-The launcher calls `sbatch` itself, requests one H200 and 128 GB RAM for GPT-OSS-120B or Qwen3-32B, two H200s and 256 GB RAM for Llama-3.3-70B-Instruct, and one L40S and 128 GB RAM for each smaller model. It requests eight CPU cores. These resource choices are starting configurations, not minimum requirements. The three large-model configurations have completed pilot tests. The launcher uses a Slurm `singleton` dependency to serialize jobs submitted by the same user from the same project directory, so they do not concurrently write the workbook. Do not invoke it as `sbatch run_Nexus_Swan.slurm MODEL` or submit a nested job from a compute allocation.
+The launcher calls `sbatch` itself, requests one H200 and 128 GB RAM for GPT-OSS-120B or Qwen3-32B, two H200s and 256 GB RAM for Llama-3.3-70B-Instruct, and one L40S and 128 GB RAM for each smaller model. It requests eight CPU cores. These resource choices are starting configurations, not minimum requirements. The three large-model configurations have completed pilot tests. The launcher uses a project-wide Slurm `singleton` dependency and chains the jobs in each multi-model submission using `afterok`, in model-major order (all repetitions of one model before the next). `MODEL:COUNT` specifies the total number of repetitions for that model, not the number of new repetitions. Each job uses resume mode: completed checkpoints are skipped, incomplete runs continue, and new runs start from scratch. Counts can differ per model (for example, `gpt-oss-120b:3 Qwen3-32B:1`). To avoid duplicate submissions, the launcher refuses to submit another plan or single job while this project's Slurm jobs are active. If a job fails, later dependent jobs are canceled by Slurm; after all jobs have ended, resubmit the same list to continue in order. Completed runs may still receive short jobs that skip their benchmarks. To add just Run4, use `bash run_Nexus_Swan.slurm gpt-oss-120b --run 4`. Do not invoke it as `sbatch run_Nexus_Swan.slurm MODEL` or submit a nested job from a compute allocation.
 
-The default walltime is seven days; choose a shorter walltime for a pilot, for example `NEXUS_SWAN_TIME=02:00:00 bash run_Nexus_Swan.slurm gpt-oss-120b` in a dedicated project with a small benchmark set. If a job is interrupted, resubmit with `bash run_Nexus_Swan.slurm gpt-oss-120b --resume`. If a reservation is provided, set `NEXUS_SWAN_RESERVATION` to its actual name. Ordinary shared GPU access does not require a dedicated reservation, but queue times vary. The default seven-day walltime is a scheduler limit, not a predicted runtime. Consult the site's current policies and maintenance schedule before submitting.
+The default walltime is seven days; choose a shorter walltime for a pilot, for example `NEXUS_SWAN_TIME=02:00:00 bash run_Nexus_Swan.slurm gpt-oss-120b` in a dedicated project with a small benchmark set. If a job is interrupted, resubmit the same multi-model plan, or, for a single interrupted Run2, use `bash run_Nexus_Swan.slurm gpt-oss-120b --run 2 --resume` after the project jobs have ended. If a reservation is provided, set `NEXUS_SWAN_RESERVATION` to its actual name. Ordinary shared GPU access does not require a dedicated reservation, but queue times vary. The default seven-day walltime is a scheduler limit, not a predicted runtime. Consult the site's current policies and maintenance schedule before submitting.
 
-The launcher selects a local vLLM port from the Slurm job ID unless `NEXUS_PORT` is set. Monitor jobs with `squeue -u "$USER"`; batch logs are written to `slurm_logs/<job-id>-<model-id>.log`. Batch jobs continue independently of the submitting terminal. Download the results and checkpoint directory from shared storage when finished; cluster work storage may be subject to purge policies. See [HCC GPU job submission](https://hcc.unl.edu/docs/submitting_jobs/submitting_gpu_jobs/) and [partition limits](https://hcc.unl.edu/docs/submitting_jobs/partitions/).
+The launcher selects a local vLLM port from the Slurm job ID unless `NEXUS_PORT` is set. Monitor jobs with `squeue -u "$USER"`; batch logs are written to `slurm_logs/<job-id>-<model-id>-RunN.log`. Batch jobs continue independently of the submitting terminal. Download the results and checkpoint directory from shared storage when finished; cluster work storage may be subject to purge policies. See [HCC GPU job submission](https://hcc.unl.edu/docs/submitting_jobs/submitting_gpu_jobs/) and [partition limits](https://hcc.unl.edu/docs/submitting_jobs/partitions/).
 
 ## Custom input usage
 
@@ -297,7 +306,7 @@ VLLM_BASE_URL=http://127.0.0.1:8000 \
     timeout=600
 ```
 
-Replace `llm-model` with the ID served by vLLM. For manual Qwen or Llama runs, set `NEXUS_STRUCTURED_OUTPUT_BACKEND=xgrammar` and `NEXUS_DISABLE_JSON_WHITESPACE=1` in the Nexus client environment as well, so the diagnostic log records the matching server settings. These variables configure the server through the runner, but do not reconfigure a manually launched server. Leave `NEXUS_MAX_OUTPUT_TOKENS` unset to use the default completion budget. The model-specific request settings are applied by the C++ implementation. Stop the server when finished.
+Replace `llm-model` with the ID served by vLLM. Direct executable calls retain the original unnumbered model worksheet unless an optional final `run-id=N` argument is supplied. Direct calls do not create runner checkpoints or copy inputs; use the runner for independent repetitions and do not write to the same workbook concurrently. For manual Qwen or Llama runs, set `NEXUS_STRUCTURED_OUTPUT_BACKEND=xgrammar` and `NEXUS_DISABLE_JSON_WHITESPACE=1` in the Nexus client environment as well, so the diagnostic log records the matching server settings. These variables configure the server through the runner, but do not reconfigure a manually launched server. Leave `NEXUS_MAX_OUTPUT_TOKENS` unset to use the default completion budget. The model-specific request settings are applied by the C++ implementation. Stop the server when finished.
 
 The command-line arguments specify the input program, model, maximum syntactic and semantic refinement counts, and analysis timeout in seconds. Each direct invocation recreates the `generated/` directory next to the input program; preserve previous artifacts before rerunning.
 
@@ -345,20 +354,21 @@ Artifacts are created as the corresponding analysis stages are reached. The `llm
 
 ### Full-run results
 
-The batch runner stores the copied benchmarks and generated artifacts separately for each selected model:
+The batch runner stores the copied benchmarks and generated artifacts separately for each selected model and repetition:
 
 ```text
 results_Nexus/
     <model-id>/
-        <benchmark hierarchy and generated artifacts>
-    <model-id>_vllm.log
+        RunN/
+            <benchmark hierarchy and generated artifacts>
+            vllm.log
 ```
 
-Each model's server log is written at the top level of `results_Nexus/`. Its contents are replaced for a normal rerun; a resume that restarts the server preserves the previous log with a timestamped suffix. Slurm launcher logs are separate in `slurm_logs/`. Completion checkpoints and retryable error history are stored in `.nexus-checkpoints/`.
+Each model/repetition has its own server log. A resume that restarts the server preserves the previous log with a timestamped suffix. Slurm launcher logs are separate in `slurm_logs/`. Completion checkpoints and retryable error history are stored in `.nexus-checkpoints/<model-id>/RunN/`; the in-flight workbook transaction remains shared at the checkpoint root.
 
 ### Excel summary
 
-Nexus records evaluation results in `results_Nexus.xlsx` at the project root. The workbook contains a separate worksheet for each evaluated model. Recorded metrics include program paths, loop counts, initial and final verdicts, analysis times, synthesis and refinement calls, LLM latency, input/output token usage, and cost fields.
+Nexus records evaluation results in `results_Nexus.xlsx` at the project root. The workbook contains a separate worksheet for each evaluated model and run (for example, `gpt-oss-120b_Run2`). All 52 columns remain unchanged. Recorded metrics include program paths, loop counts, initial and final verdicts, analysis times, synthesis and refinement calls, LLM latency, input/output token usage, and cost fields.
 
 The final verdict is `terminating`, `non-terminating`, `unknown`, `timeout`, or `error`. Runtime and model outputs may vary across machines and repetitions. Token usage for interrupted or timed-out requests may be unavailable when the server does not return a completed response. Ground-truth fields in the current recorder may be blank; use the benchmark metadata to determine the expected verdict when evaluating accuracy. Do not interpret `unknown` as a proof of the opposite verdict.
 

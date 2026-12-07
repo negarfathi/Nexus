@@ -1,26 +1,33 @@
 #!/bin/bash
-# Submit with: bash run_Nexus_Swan.slurm MODEL [--resume]
-# The launcher submits this same script as a Slurm batch job; the internal
-# worker mode is used only by Slurm. Resource flags must be set at submission.
+# Submit from the Swan login node; --worker is internal to Slurm.
 set -euo pipefail
 
 usage() {
     cat <<'HELP'
-Usage: bash run_Nexus_Swan.slurm MODEL [--resume]
-Submit one model on HCC Swan. The runner and output format are unchanged.
+Usage:
+  bash run_Nexus_Swan.slurm MODEL [--run N] [--resume]
+  bash run_Nexus_Swan.slurm --models MODEL:COUNT [MODEL:COUNT ...]
+Single submission: Run1 by default; use --resume to continue an existing run.
+Multiple submissions: counts are TOTAL repetitions (Run1..RunN), in model order.
+  Completed repetitions are skipped by the runner; unfinished ones resume.
+  The next job starts only after the preceding job succeeds.
+  After failure, wait for dependent jobs to cancel, then resubmit the same list.
+  For an additional repetition use MODEL --run N (or increase COUNT).
+  Counts and run IDs must be integers in 1..99999 (Excel sheet-name limit).
+Resources:
   gpt-oss-20b, Qwen3-8B, CodeLlama-7B-Instruct: 1 L40S, 128G RAM
   gpt-oss-120b, Qwen3-32B: 1 H200, 128G RAM
   Llama-3.3-70B-Instruct: 2 H200, 256G RAM
-Optional environment variables:
+Environment variables:
   NEXUS_SWAN_TIME         Slurm walltime (default 7-00:00:00)
   NEXUS_SWAN_RESERVATION  HCC-provided reservation name (default none)
   NEXUS_SWAN_CONDA_ENV    Existing dependency environment (default $NRDSTOR/nexus-deps)
   NEXUS_PORT             Local server port (default derived from job ID)
-Jobs submitted from the same project are serialized using a singleton dependency.
 HELP
 }
 
 die() { echo "ERROR: $*" >&2; exit 1; }
+valid_run() { [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]]; }
 
 if [[ "${1:-}" == --help || "${1:-}" == -h || $# == 0 ]]; then
     usage
@@ -39,51 +46,104 @@ else
     [[ -z "${SLURM_JOB_ID:-}" ]] || die 'Submit from a login node, not inside another Slurm job.'
 fi
 
-model="${1:-}"
-[[ $# -ge 1 ]] || die 'Specify one model.'
-shift
-resume_args=()
-if [[ "${1:-}" == --resume ]]; then
-    resume_args=(--resume)
-    shift
-fi
-[[ $# -eq 0 ]] || die 'Expected MODEL followed by optional --resume.'
-
-case "$model" in
-    gpt-oss-20b|Qwen3-8B|CodeLlama-7B-Instruct) constraint=gpu_l40s; gpus=1; memory=128G ;;
-    gpt-oss-120b|Qwen3-32B) constraint=gpu_h200; gpus=1; memory=128G ;;
-    Llama-3.3-70B-Instruct) constraint=gpu_h200; gpus=2; memory=256G ;;
-    *) die "Unknown model: $model" ;;
-esac
+resources() {
+    case "$1" in
+        gpt-oss-20b|Qwen3-8B|CodeLlama-7B-Instruct) constraint=gpu_l40s; gpus=1; memory=128G ;;
+        gpt-oss-120b|Qwen3-32B) constraint=gpu_h200; gpus=1; memory=128G ;;
+        Llama-3.3-70B-Instruct) constraint=gpu_h200; gpus=2; memory=256G ;;
+        *) die "Unknown model: $1" ;;
+    esac
+    [[ -f "models/$1/config.json" ]] || die "Download $1 first."
+    # Preserve the tested model-specific allocation and tensor-parallel settings.
+    case "$1" in
+        gpt-oss-20b|gpt-oss-120b) ;;
+        *) [[ "${NEXUS_TENSOR_PARALLEL_SIZE:-$gpus}" == "$gpus" ]] || die 'Use the default tensor-parallel size with this wrapper.' ;;
+    esac
+}
 
 cd "$root_directory"
 [[ -f run_Nexus.sh && -x cmake-build-debug/Nexus && -x .venv/bin/vllm ]] || die 'Install Nexus in this project first.'
-[[ -f "models/$model/config.json" ]] || die "Download $model first."
 
-# The tested configurations use the model's default tensor-parallel size.
-# Do not allow an override to exceed or change this wrapper's allocation.
-case "$model" in
-    gpt-oss-20b|gpt-oss-120b) ;;
-    *) [[ "${NEXUS_TENSOR_PARALLEL_SIZE:-$gpus}" == "$gpus" ]] || die 'Use the default tensor-parallel size with this wrapper.' ;;
-esac
+parse_single() {
+    model="$1"; shift
+    run_id=1; run_seen=0; resume_args=()
+    while (( $# )); do
+        case "$1" in
+            --resume) [[ ${#resume_args[@]} == 0 ]] || die 'Duplicate --resume.'; resume_args=(--resume); shift ;;
+            --run)
+                [[ $run_seen == 0 && $# -ge 2 ]] && valid_run "$2" || die '--run requires one integer in 1..99999.'
+                run_id="$2"; run_seen=1; shift 2 ;;
+            *) die "Unexpected argument: $1" ;;
+        esac
+    done
+    resources "$model"
+}
 
 if (( ! worker )); then
-    command -v sbatch >/dev/null || die 'sbatch is unavailable. Use the Swan login node.'
-    mkdir -p slurm_logs
-    # A stable job name per project serializes all models sharing its workbook.
+    command -v sbatch >/dev/null && command -v squeue >/dev/null && command -v flock >/dev/null || die 'Use the Swan login node (sbatch, squeue, flock required).'
     project_id="$(printf '%s' "$root_directory" | sha256sum | cut -c1-16)"
-    options=(--job-name="nexus-$project_id" --dependency=singleton
-        --partition=gpu --constraint="$constraint" --nodes=1 --ntasks=1
-        --gres="gpu:$gpus" --cpus-per-task=8 --mem="$memory"
-        --time="${NEXUS_SWAN_TIME:-7-00:00:00}" --chdir="$root_directory"
-        --output="$root_directory/slurm_logs/%j-$model.log")
-    if [[ -n "${NEXUS_SWAN_RESERVATION:-}" ]]; then
-        options+=(--reservation="$NEXUS_SWAN_RESERVATION")
+    job_name="nexus-$project_id"
+    multi=0
+    models=(); counts=()
+    if [[ "$1" == --models ]]; then
+        multi=1; shift
+        (( $# > 0 )) || die 'Specify MODEL:COUNT entries.'
+        # Validate the entire plan before submitting anything.
+        for spec in "$@"; do
+            [[ "$spec" == *:* ]] || die "Expected MODEL:COUNT, got $spec."
+            name="${spec%:*}"; count="${spec##*:}"
+            valid_run "$count" || die "Invalid repetition count: $spec."
+            resources "$name"
+            for previous_model in "${models[@]}"; do
+                [[ "$name" != "$previous_model" ]] || die "Duplicate model: $name"
+            done
+            models+=("$name"); counts+=("$count")
+        done
+    else
+        parse_single "$@"
     fi
-    echo "Submitting $model: $gpus GPU(s), $constraint, $memory RAM, 8 CPUs."
-    exec sbatch "${options[@]}" "$root_directory/run_Nexus_Swan.slurm" \
-        --worker "$root_directory" "$model" "${resume_args[@]}"
+
+    # Serialize submissions as well as execution. A separate lock avoids
+    # blocking the worker's workbook lock while the plan is being submitted.
+    exec 8>"$root_directory/.nexus-submit.lock"
+    flock -n 8 || die 'Another submission is in progress.'
+    active="$(squeue -h -u "$USER" -n "$job_name" -o '%i')" || die 'Could not check existing jobs.'
+    [[ -z "$active" ]] || die "Project already has active jobs ($active). Wait for them to finish or cancel them before resubmitting."
+    mkdir -p slurm_logs
+    previous_job=""
+    submit_one() {
+        local model="$1" run_id="$2"; shift 2
+        resources "$model"
+        local dependency=singleton
+        if [[ -n "$previous_job" ]]; then dependency+=",afterok:$previous_job"; fi
+        local options=(--parsable --job-name="$job_name" --dependency="$dependency"
+            --partition=gpu --constraint="$constraint" --nodes=1 --ntasks=1
+            --gres="gpu:$gpus" --cpus-per-task=8 --mem="$memory"
+            --time="${NEXUS_SWAN_TIME:-7-00:00:00}" --chdir="$root_directory"
+            --output="$root_directory/slurm_logs/%j-$model-Run$run_id.log")
+        if [[ -n "$previous_job" ]]; then options+=(--kill-on-invalid-dep=yes); fi
+        if [[ -n "${NEXUS_SWAN_RESERVATION:-}" ]]; then options+=(--reservation="$NEXUS_SWAN_RESERVATION"); fi
+        local submitted
+        if ! submitted="$(sbatch "${options[@]}" "$root_directory/run_Nexus_Swan.slurm"             --worker "$root_directory" "$model" --run "$run_id" "$@")"; then
+            die 'Submission failed; earlier submitted jobs may still run. Check squeue before retrying.'
+        fi
+        previous_job="${submitted%%;*}"
+        [[ "$previous_job" =~ ^[0-9]+$ ]] || die "Unexpected sbatch response: $submitted. Check squeue before retrying."
+        echo "Submitted job $previous_job: $model Run$run_id ($gpus GPU(s), $constraint, $memory RAM, 8 CPUs)."
+    }
+    if (( multi )); then
+        for i in "${!models[@]}"; do
+            for (( n=1; n<=counts[i]; n++ )); do
+                submit_one "${models[i]}" "$n" --resume
+            done
+        done
+    else
+        submit_one "$model" "$run_id" "${resume_args[@]}"
+    fi
+    exit 0
 fi
+
+parse_single "$@"
 
 : "${WORK:?Swan WORK is not set}" "${NRDSTOR:?Swan NRDSTOR is not set}"
 # Environment modules and Conda activation scripts may refer to unset variables.
@@ -105,8 +165,8 @@ export UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$NRDSTOR/uv-python}"
 export HF_HOME="${HF_HOME:-$WORK/nexus-cache/huggingface}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$WORK/nexus-cache}"
 mkdir -p "$UV_CACHE_DIR" "$UV_PYTHON_INSTALL_DIR" "$HF_HOME" "$XDG_CACHE_HOME"
-echo "Job $SLURM_JOB_ID on $(hostname), model=$model, project=$root_directory"
+echo "Job $SLURM_JOB_ID on $(hostname), model=$model, run=$run_id, project=$root_directory"
 export NEXUS_PORT="${NEXUS_PORT:-$((20000 + SLURM_JOB_ID % 40000))}"
 echo "Local vLLM port: $NEXUS_PORT"
 nvidia-smi
-exec bash "$root_directory/run_Nexus.sh" "${resume_args[@]}" --models "$model"
+exec bash "$root_directory/run_Nexus.sh" "${resume_args[@]}" --run "$run_id" --models "$model"
