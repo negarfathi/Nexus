@@ -30,7 +30,8 @@ def docker_args(tool, job, network, url, transport):
     return ['--network', network, '--platform', 'linux/amd64',
             '-v', f'{job}:/job', '-v', f'{ROOT / "baselines/common/local_llm.py"}:{module}:ro',
             '-e', f'NEXUS_LLM_BASE_URL={url}', '-e', f'NEXUS_LLM_MODEL={MODEL}',
-            '-e', f'NEXUS_LLM_TRANSPORT={transport}']
+            '-e', f'NEXUS_LLM_TRANSPORT={transport}',
+            '-e', f'NEXUS_LLM_RAINFALL_NATIVE_CONTENT={int(tool == "RAINFALL")}']
 
 
 @contextmanager
@@ -188,9 +189,12 @@ def parse(tool, out, rc):
 
 
 def main():
-    tools = sys.argv[1:]
-    if not tools or any(t not in TOOLS for t in tools) or len(set(tools)) != len(tools):
-        raise SystemExit('Internal runner: invalid tool selection')
+    import re
+    if len(sys.argv) != 3:
+        raise SystemExit('Internal runner: expected TOOL TOOL_RunN')
+    tool, label = sys.argv[1:]
+    if tool not in TOOLS or not re.fullmatch(re.escape(tool) + r'_Run[1-9][0-9]*', label):
+        raise SystemExit('Internal runner: invalid tool or run label')
     bench = ROOT / 'benchmarks'
     # One benchmark list, selected by the public runner, shared with legacy tools.
     files = [Path(line) for line in sys.stdin.read().splitlines() if line]
@@ -200,35 +204,33 @@ def main():
     with urllib.request.urlopen(env['NEXUS_LLM_BASE_URL'] + '/models', timeout=10) as response:
         if MODEL not in {m['id'] for m in json.load(response)['data']}:
             raise SystemExit('Local GPT-OSS-20B not available')
-    connections = {tool: select_transport(tool, env) for tool in tools}
     out = ROOT / 'results_baselines'
     excel = ROOT / 'results_baselines.xlsx'
     wb = load_workbook(excel)
-    for tool in tools:
-        if tool not in wb.sheetnames or not (out / tool).is_dir():
-            raise SystemExit(f'Missing prepared results for {tool}')
-    for tool in tools:
-        for rel in files:
-            print(f'{tool} is running on {rel.as_posix()}...', flush=True)
-            dest = out / tool / rel.parent / (rel.name + '.run')
-            rc, runtime = run_one(tool, out / tool / rel, dest, env, connections[tool])
-            verdict = parse(tool, dest, rc)
-            (dest / 'verdict.txt').write_text(verdict + '\n')
-            # Match the original baselines: source and a plain-text log side by side.
-            # Keep detailed verifier artifacts in the program's .run directory.
-            with (dest / 'stdout.log').open('rb') as source, (dest.parent / (rel.stem + '.txt')).open('wb') as log:
-                shutil.copyfileobj(source, log)
-                log.write(f'\n{verdict}\nRuntime: {runtime} milliseconds\n'.encode())
-            ws = wb[tool]
-            ws.append([rel.as_posix(), verdict, runtime])
-            for cell in ws[ws.max_row]:
-                cell.alignment = Alignment(vertical='top')
-            temp = excel.with_name(excel.stem + '.tmp.xlsx')
-            wb.save(temp)
-            temp.replace(excel)
-            print(f'Result: {verdict}', flush=True)
-            print(f'Runtime: {runtime} milliseconds', flush=True)
-            print('Excel updated.\n', flush=True)
+    if label not in wb.sheetnames or not (out / label).is_dir():
+        raise SystemExit(f'Missing prepared results for {label}')
+    connection = select_transport(tool, env)
+    for rel in files:
+        print(f'{label} is running on {rel.as_posix()}...', flush=True)
+        dest = out / label / rel.parent / (rel.name + '.run')
+        rc, runtime = run_one(tool, out / label / rel, dest, env, connection)
+        verdict = parse(tool, dest, rc)
+        (dest / 'verdict.txt').write_text(verdict + '\n')
+        # Match the original baselines: source and a plain-text log side by side.
+        # Keep detailed verifier artifacts in the program's .run directory.
+        with (dest / 'stdout.log').open('rb') as source, (dest.parent / (rel.stem + '.txt')).open('wb') as log:
+            shutil.copyfileobj(source, log)
+            log.write(f'\n{verdict}\nRuntime: {runtime} milliseconds\n'.encode())
+        ws = wb[label]
+        ws.append([rel.as_posix(), verdict, runtime])
+        for cell in ws[ws.max_row]:
+            cell.alignment = Alignment(vertical='top')
+        temp = excel.with_name(excel.stem + '.tmp.xlsx')
+        wb.save(temp)
+        temp.replace(excel)
+        print(f'Result: {verdict}', flush=True)
+        print(f'Runtime: {runtime} milliseconds', flush=True)
+        print('Excel updated.\n', flush=True)
     print('Results:', out)
     print('Excel:', excel)
 

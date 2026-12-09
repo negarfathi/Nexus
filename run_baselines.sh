@@ -2,7 +2,7 @@
 
 root_directory="$(cd "$(dirname "$0")" && pwd)"
 
-# Public runner: all tools by default, or choose an explicit list with --tools.
+# Explicit tool order, with optional repetition counts.
 legacy_tools=(Athena MuVal UAutomizer AProVE CPAchecker 2LS PROTON)
 llm_tools=(RAINFALL Loopy)
 all_tools=("${legacy_tools[@]}" "${llm_tools[@]}")
@@ -10,37 +10,42 @@ requested=()
 contains() { local needle="$1" item; shift; for item in "$@"; do [[ "$item" == "$needle" ]] && return 0; done; return 1; }
 die() { echo "$*" >&2; exit 2; }
 usage() {
-    echo 'Usage: bash run_baselines.sh [--tools All | --tools TOOL ...]'
+    echo 'Usage: bash run_baselines.sh [--tools All | --tools TOOL[:COUNT] ...]'
     echo "Tools: All ${all_tools[*]}"
-    echo '--tools All or no --tools: run all tools. New LLM tools always use local GPT-OSS-20B.'
-    echo "Execution order: ${all_tools[*]} (one full suite per tool)."
+    echo 'Explicit tools execute in the exact order supplied; COUNT defaults to 1.'
+    echo 'Repeated tool entries are allowed. Each run gets a new, independent TOOL_RunN.'
+    echo 'All or no --tools: one run per tool in the order listed above.'
+    echo 'Example: --tools PROTON:2 RAINFALL:3'
+    echo 'Example: --tools PROTON RAINFALL PROTON RAINFALL:2'
 }
+seen_tools=0
 while (( $# )); do
     case "$1" in
         --help|-h) usage; exit 0 ;;
         --tools)
-            (( ${#requested[@]} == 0 )) || die 'Use --tools only once.'
+            (( seen_tools == 0 )) || die 'Use --tools only once.'
+            seen_tools=1
             shift
             while (( $# )) && [[ "$1" != --* ]]; do
                 if [[ "${1,,}" == all ]]; then
                     (( ${#requested[@]} == 0 )) || die 'All must be the only tool after --tools.'
                     shift
                     if (( $# )) && [[ "$1" != --* ]]; then die 'All must be the only tool after --tools.'; fi
-                    requested=("${all_tools[@]}")
+                    for tool in "${all_tools[@]}"; do requested+=("$tool:1"); done
                     break
                 fi
-                contains "$1" "${all_tools[@]}" || die "Unknown tool: $1"
-                contains "$1" "${requested[@]}" && die "Duplicate tool: $1"
-                requested+=("$1"); shift
+                [[ "$1" =~ ^([A-Za-z0-9]+)(:([1-9][0-9]{0,3}))?$ ]] || die "Invalid tool or count: $1 (use TOOL[:COUNT], count 1-9999)."
+                tool="${BASH_REMATCH[1]}"; count="${BASH_REMATCH[3]:-1}"
+                contains "$tool" "${all_tools[@]}" || die "Unknown tool: $tool"
+                requested+=("$tool:$count"); shift
             done
             (( ${#requested[@]} )) || die 'Specify at least one tool after --tools.' ;;
         *) die "Unknown argument: $1. See --help." ;;
     esac
 done
-if (( ${#requested[@]} == 0 )); then requested=("${all_tools[@]}"); fi
-selected_legacy=(); selected_llm=()
-for tool in "${legacy_tools[@]}"; do if contains "$tool" "${requested[@]}"; then selected_legacy+=("$tool"); fi; done
-for tool in "${llm_tools[@]}"; do if contains "$tool" "${requested[@]}"; then selected_llm+=("$tool"); fi; done
+if (( ${#requested[@]} == 0 )); then
+    for tool in "${all_tools[@]}"; do requested+=("$tool:1"); done
+fi
 baselines_directory="$root_directory/baselines"
 benchmarks_directory="$root_directory/benchmarks"
 [[ -d "$benchmarks_directory" ]] || die "Missing benchmark directory: $benchmarks_directory"
@@ -60,9 +65,44 @@ PY_BENCHMARKS
 results_directory="$root_directory/results_baselines"
 excel_file="$root_directory/results_baselines.xlsx"
 
-# Fresh results for selected tools only; leave the other tools' files and sheets intact.
+# Prevent concurrent runners from writing the shared workbook or allocating the same run.
+mkdir -p "$results_directory" || exit 1
+command -v flock >/dev/null || die 'flock is required (util-linux).'
+exec 9>"$results_directory/.runner.lock" || exit 1
+flock -n 9 || die 'Another baseline runner is active for this project.'
+
+# Allocate names monotonically, considering both sheets and folders. Legacy
+# unnumbered results are deliberately not relabeled or overwritten.
+plan="$(python3 - "$results_directory" "$excel_file" "${requested[@]}" <<'PY_PLAN'
+import re, sys
+from pathlib import Path
+from openpyxl import load_workbook
+results, excel = map(Path, sys.argv[1:3])
+names = {p.name.casefold() for p in results.iterdir()}
+if excel.exists():
+    wb = load_workbook(excel, read_only=True)
+    names.update(n.casefold() for n in wb.sheetnames)
+    wb.close()
+for spec in sys.argv[3:]:
+    tool, count = spec.split(':')
+    pattern = re.compile(re.escape(tool.casefold()) + r'_run([0-9]+)$')
+    n = max((int(m.group(1)) for name in names if (m := pattern.fullmatch(name))), default=0)
+    for _ in range(int(count)):
+        n += 1
+        label = f'{tool}_Run{n}'
+        if len(label) > 31:
+            raise SystemExit('Excel sheet name too long: ' + label)
+        names.add(label.casefold())
+        print(f'{tool}:{label}')
+PY_PLAN
+)" || exit 1
+mapfile -t schedule <<< "$plan"
+printf 'Execution order:\n'
+for task in "${schedule[@]}"; do printf '  %s\n' "${task#*:}"; done
+
+# Prepare just the next run; never delete an existing sheet or directory.
 prepare_results() {
-    python3 - "$results_directory" "$excel_file" "$benchmarks_directory" "$@" <<'PY_RESULTS'
+    python3 - "$results_directory" "$excel_file" "$benchmarks_directory" "$1" <<'PY_RESULTS'
 import shutil
 import sys
 from pathlib import Path
@@ -70,50 +110,43 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
 results, excel, benchmarks = map(Path, sys.argv[1:4])
-tools = sys.argv[4:]
-if not tools:
-    raise SystemExit(0)
+label = sys.argv[4]
 if excel.exists():
     wb = load_workbook(excel)
 else:
     wb = Workbook()
     wb.remove(wb.active)
-results.mkdir(parents=True, exist_ok=True)
-for tool in tools:
-    if tool in wb.sheetnames:
-        index = wb.sheetnames.index(tool)
-        del wb[tool]
-        ws = wb.create_sheet(tool, index)
-    else:
-        ws = wb.create_sheet(tool)
-    ws.append(["Program", "Output", "Runtime (ms)"])
-    for cell in ws[1]:
-        cell.font = Font(bold=True, color="FFFFFF")
-        cell.fill = PatternFill("solid", fgColor="1F4E78")
-        cell.alignment = Alignment(horizontal="center")
-    ws.freeze_panes = "A2"
-    ws.column_dimensions["A"].width = 70
-    ws.column_dimensions["B"].width = 100
-    ws.column_dimensions["C"].width = 18
-    destination = results / tool
-    if destination.exists():
-        shutil.rmtree(destination)
-    shutil.copytree(benchmarks, destination)
+destination = results / label
+if any(n.casefold() == label.casefold() for n in wb.sheetnames) or destination.exists() or destination.is_symlink():
+    raise SystemExit('Refusing to overwrite existing run: ' + label)
+ws = wb.create_sheet(label)
+ws.append(["Program", "Output", "Runtime (ms)"])
+for cell in ws[1]:
+    cell.font = Font(bold=True, color="FFFFFF")
+    cell.fill = PatternFill("solid", fgColor="1F4E78")
+    cell.alignment = Alignment(horizontal="center")
+ws.freeze_panes = "A2"
+ws.column_dimensions["A"].width = 70
+ws.column_dimensions["B"].width = 100
+ws.column_dimensions["C"].width = 18
+shutil.copytree(benchmarks, destination)
 temp = excel.with_name(excel.stem + ".tmp.xlsx")
 wb.save(temp)
 temp.replace(excel)
 PY_RESULTS
 }
 
-# Start GPT-OSS-20B only after the original tools finish. The subshell owns
-# this server and stops it on exit; an unrelated existing server is never killed.
+# Share one server across consecutive local-LLM runs, never across a legacy run.
+# The subshell owns this server and stops it on exit.
 run_selected_llm() (
-    if (( ${#selected_llm[@]} == 0 )); then exit 0; fi
+    local task tool label first_label="${1#*:}"
+    (( $# )) || exit 0
     local model_dir="$root_directory/models/gpt-oss-20b"
     local vllm="$root_directory/.venv/bin/vllm"
     local server_pid="" server_log started
     [[ -x "$vllm" && -f "$model_dir/config.json" ]] || die 'Install Nexus with --models gpt-oss-20b first.'
-    for tool in "${selected_llm[@]}"; do
+    for task in "$@"; do
+        tool="${task%%:*}"
         docker image inspect "nexus-${tool,,}:local" >/dev/null 2>&1 || die "Install $tool first."
     done
     python3 - <<'PY_PORT' || die 'Port 8000 is unavailable. Stop the other server before running these baselines.'
@@ -123,7 +156,7 @@ with socket.socket() as s:
     s.bind(('127.0.0.1', 8000))
 PY_PORT
     mkdir -p "$results_directory" || exit 1
-    server_log="$results_directory/vllm.log"
+    server_log="$results_directory/vllm_${first_label}.log"
     stop_server() {
         if [[ -n "$server_pid" ]]; then
             kill "$server_pid" 2>/dev/null || true
@@ -137,7 +170,7 @@ PY_PORT
     echo "Starting GPT-OSS-20B; log: $server_log"
     VLLM_USE_FLASHINFER_SAMPLER=0 "$vllm" serve "$model_dir" \
         --served-model-name gpt-oss-20b --host 127.0.0.1 --port 8000 \
-        --reasoning-parser openai_gptoss > "$server_log" 2>&1 &
+        --reasoning-parser openai_gptoss > "$server_log" 2>&1 9>&- &
     server_pid=$!
     started=$SECONDS
     while true; do
@@ -154,10 +187,12 @@ PY_READY
         (( SECONDS - started < 900 )) || die "vLLM startup timeout: $server_log"
         sleep 5
     done
-    prepare_results "${selected_llm[@]}" || exit 1
-    python3 "$baselines_directory/common/run_suite.py" "${selected_llm[@]}" <<< "$benchmark_list"
+    for task in "$@"; do
+        tool="${task%%:*}"; label="${task#*:}"
+        prepare_results "$label" || exit 1
+        python3 "$baselines_directory/common/run_suite.py" "$tool" "$label" <<< "$benchmark_list" || exit $?
+    done
 )
-if (( ${#selected_legacy[@]} == 0 )); then run_selected_llm; exit $?; fi
 selected() { [[ "$1" == "$current_tool" ]]; }
 
 timeout=600
@@ -172,11 +207,9 @@ aprove_image="aprove"
 cpachecker_image="cpachecker"
 twols_image="2ls"
 
-prepare_results "${selected_legacy[@]}" || exit 1
-
 update_excel() {
     relative_path="$1"
-    python3 - "$results_directory" "$excel_file" "$relative_path" "$2" <<'PY'
+    python3 - "$results_directory" "$excel_file" "$relative_path" "$2" "$3" <<'PY'
 import re
 import sys
 from pathlib import Path
@@ -187,7 +220,7 @@ results = Path(sys.argv[1])
 excel_file = Path(sys.argv[2])
 relative_path = Path(sys.argv[3])
 
-baselines = sys.argv[4:]
+baseline, label = sys.argv[4:6]
 
 def parse_result(baseline, text):
     lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -256,21 +289,20 @@ def parse_runtime(text):
 
 wb = load_workbook(excel_file)
 
-for baseline in baselines:
-    ws = wb[baseline]
-    output_file = results / baseline / relative_path.parent / f"{relative_path.stem}.txt"
-    if output_file.exists():
-        text = output_file.read_text(encoding="utf-8", errors="replace")
-        output = parse_result(baseline, text)
-        runtime = parse_runtime(text)
-    else:
-        output = "MISSING OUTPUT"
-        runtime = None
-    ws.append([relative_path.as_posix(), output, runtime])
-    row = ws.max_row
-    ws.cell(row, 1).alignment = Alignment(vertical="top")
-    ws.cell(row, 2).alignment = Alignment(vertical="top")
-    ws.cell(row, 3).alignment = Alignment(vertical="top")
+ws = wb[label]
+output_file = results / label / relative_path.parent / f"{relative_path.stem}.txt"
+if output_file.exists():
+    text = output_file.read_text(encoding="utf-8", errors="replace")
+    output = parse_result(baseline, text)
+    runtime = parse_runtime(text)
+else:
+    output = "MISSING OUTPUT"
+    runtime = None
+ws.append([relative_path.as_posix(), output, runtime])
+row = ws.max_row
+ws.cell(row, 1).alignment = Alignment(vertical="top")
+ws.cell(row, 2).alignment = Alignment(vertical="top")
+ws.cell(row, 3).alignment = Alignment(vertical="top")
 
 temp = excel_file.with_name(excel_file.stem + ".tmp.xlsx")
 wb.save(temp)
@@ -280,16 +312,18 @@ print(f"Runtime: {runtime} milliseconds" if runtime is not None else "Runtime: N
 PY
 }
 
-for current_tool in "${selected_legacy[@]}"; do
+run_legacy() {
+local current_tool="$1" current_label="$2"
+prepare_results "$current_label" || exit 1
 while IFS= read -r relative_path; do
     relative_directory="$(dirname "$relative_path")"
     filename="$(basename "$relative_path")"
     stem="${filename%.c}"
 
-    printf '%s is running on %s...\n' "$current_tool" "$relative_path"
+    printf '%s is running on %s...\n' "$current_label" "$relative_path"
 
     if selected Athena; then
-    result_directory="$results_directory/Athena/$relative_directory"
+    result_directory="$results_directory/$current_label/$relative_directory"
     output_file="$result_directory/${stem}.txt"
     start_time=$(date +%s%N)
     docker run --rm --platform linux/amd64 \
@@ -326,7 +360,7 @@ PY
     fi
 
     if selected MuVal; then
-    result_directory="$results_directory/MuVal/$relative_directory"
+    result_directory="$results_directory/$current_label/$relative_directory"
     output_file="$result_directory/${stem}.txt"
     start_time=$(date +%s%N)
     docker run --rm --platform linux/amd64 \
@@ -369,7 +403,7 @@ PY
     fi
 
     if selected UAutomizer; then
-    result_directory="$results_directory/UAutomizer/$relative_directory"
+    result_directory="$results_directory/$current_label/$relative_directory"
     output_file="$result_directory/${stem}.txt"
     start_time=$(date +%s%N)
     docker run --rm \
@@ -394,7 +428,7 @@ PY
     fi
 
     if selected AProVE; then
-    result_directory="$results_directory/AProVE/$relative_directory"
+    result_directory="$results_directory/$current_label/$relative_directory"
     output_file="$result_directory/${stem}.txt"
     start_time=$(date +%s%N)
     docker run --rm --platform linux/amd64 \
@@ -419,7 +453,7 @@ PY
     fi
 
     if selected CPAchecker; then
-    result_directory="$results_directory/CPAchecker/$relative_directory"
+    result_directory="$results_directory/$current_label/$relative_directory"
     output_file="$result_directory/${stem}.txt"
     start_time=$(date +%s%N)
     docker run --rm \
@@ -447,7 +481,7 @@ PY
     fi
 
     if selected 2LS; then
-    result_directory="$results_directory/2LS/$relative_directory"
+    result_directory="$results_directory/$current_label/$relative_directory"
     output_file="$result_directory/${stem}.txt"
     start_time=$(date +%s%N)
     docker run --rm \
@@ -472,7 +506,7 @@ PY
     fi
 
     if selected PROTON; then
-    result_directory="$results_directory/PROTON/$relative_directory"
+    result_directory="$results_directory/$current_label/$relative_directory"
     output_file="$result_directory/${stem}.txt"
     start_time=$(date +%s%N)
     docker run --rm --platform linux/amd64 \
@@ -494,14 +528,30 @@ PY
     echo "Runtime: $elapsed_time milliseconds" >> "$output_file"
     fi
 
-    update_excel "$relative_path" "$current_tool" || exit 1
+    update_excel "$relative_path" "$current_tool" "$current_label" || exit 1
     printf 'Excel updated.\n\n'
 done <<< "$benchmark_list"
-done
+}
 
-if (( ${#selected_llm[@]} )); then
-    run_selected_llm
-else
-    echo "Results: $results_directory"
-    echo "Excel: $excel_file"
-fi
+# Dispatch runs in CLI order. Batch only consecutive LLM runs to avoid
+# unnecessary model reloads, while retaining independent sheets and artifacts.
+i=0
+while (( i < ${#schedule[@]} )); do
+    task="${schedule[i]}"
+    tool="${task%%:*}"
+    if contains "$tool" "${llm_tools[@]}"; then
+        batch=()
+        while (( i < ${#schedule[@]} )); do
+            task="${schedule[i]}"
+            contains "${task%%:*}" "${llm_tools[@]}" || break
+            batch+=("$task")
+            (( i+=1 ))
+        done
+        run_selected_llm "${batch[@]}" || exit $?
+    else
+        run_legacy "$tool" "${task#*:}" || exit $?
+        (( i+=1 ))
+    fi
+done
+echo "Results: $results_directory"
+echo "Excel: $excel_file"

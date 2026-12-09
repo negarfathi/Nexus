@@ -46,8 +46,29 @@ def complete(messages, temperature=1.0, n=1, **options):
     for _ in range(n):
         try:
             data = request_model(payload)
-            content = data['choices'][0]['message']['content']
-            if not isinstance(content, str) or not content.strip():
+            choice = data['choices'][0]
+            message = choice['message']
+            content = message['content']
+            if os.getenv('NEXUS_LLM_RAINFALL_NATIVE_CONTENT') == '1':
+                # RAINFALL's native API returns content as supplied. None triggers
+                # its own retry loop; an empty string follows its no-candidate path.
+                # Preserve the distinction and never use reasoning as a candidate.
+                reasoning = message.get('reasoning') or message.get('reasoning_content')
+                record = {
+                    'finish_reason': choice.get('finish_reason'),
+                    'max_tokens': payload['max_tokens'],
+                    'content_is_null': content is None,
+                    'content_type': type(content).__name__,
+                    'content_chars': len(content) if isinstance(content, str) else None,
+                    'content_is_blank': isinstance(content, str) and not content.strip(),
+                    'reasoning_chars': len(reasoning) if isinstance(reasoning, str) else None,
+                    'usage': data.get('usage'),
+                }
+                with open('/job/llm_responses.jsonl', 'a') as f:
+                    f.write(json.dumps(record) + '\n')
+                if content is not None and not isinstance(content, str):
+                    raise ValueError('invalid final answer type')
+            elif not isinstance(content, str) or not content.strip():
                 raise ValueError('empty final answer')
         except Exception as exc:
             # Persistent marker is checked by the runner even when upstream catches exceptions.
