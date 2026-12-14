@@ -244,9 +244,51 @@ bash run_Nexus_Swan.slurm --models \
     gpt-oss-20b:1 Qwen3-8B:1 CodeLlama-7B-Instruct:1
 ```
 
-The launcher calls `sbatch` itself, requests one H200 and 128 GB RAM for GPT-OSS-120B or Qwen3-32B, two H200s and 256 GB RAM for Llama-3.3-70B-Instruct, and one L40S and 128 GB RAM for each smaller model. It requests eight CPU cores. These resource choices are starting configurations, not minimum requirements. The three large-model configurations have completed pilot tests. The launcher uses a project-wide Slurm `singleton` dependency and chains the jobs in each multi-model submission using `afterok`, in model-major order (all repetitions of one model before the next). `MODEL:COUNT` specifies the total number of repetitions for that model, not the number of new repetitions. Each job uses resume mode: completed checkpoints are skipped, incomplete runs continue, and new runs start from scratch. Counts can differ per model (for example, `gpt-oss-120b:3 Qwen3-32B:1`). To avoid duplicate submissions, the launcher refuses to submit another plan or single job while this project's Slurm jobs are active. If a job fails, later dependent jobs are canceled by Slurm; after all jobs have ended, resubmit the same list to continue in order. Completed runs may still receive short jobs that skip their benchmarks. To add just Run4, use `bash run_Nexus_Swan.slurm gpt-oss-120b --run 4`. Do not invoke it as `sbatch run_Nexus_Swan.slurm MODEL` or submit a nested job from a compute allocation.
+The launcher calls `sbatch` itself, requests one H200 and 128 GB RAM for GPT-OSS-120B or Qwen3-32B, two H200s and 256 GB RAM for Llama-3.3-70B-Instruct, and one L40S and 128 GB RAM for each smaller model by default. It requests eight CPU cores. These resource choices are starting configurations, not minimum requirements. The three large-model configurations have completed pilot tests. The launcher uses a project-wide Slurm `singleton` dependency and chains the jobs in each multi-job submission using `afterok`. With `--models MODEL:COUNT`, the count specifies the total number of repetitions for that model, not the number of new repetitions; jobs are submitted in model-major order (all repetitions of one model before the next).
 
-The default walltime is seven days; choose a shorter walltime for a pilot, for example `NEXUS_SWAN_TIME=02:00:00 bash run_Nexus_Swan.slurm gpt-oss-120b` in a dedicated project with a small benchmark set. If a job is interrupted, resubmit the same multi-model plan, or, for a single interrupted Run2, use `bash run_Nexus_Swan.slurm gpt-oss-120b --run 2 --resume` after the project jobs have ended. If a reservation is provided, set `NEXUS_SWAN_RESERVATION` to its actual name. Ordinary shared GPU access does not require a dedicated reservation, but queue times vary. The default seven-day walltime is a scheduler limit, not a predicted runtime. Consult the site's current policies and maintenance schedule before submitting.
+For an exact sequence of model/repetition pairs, use `--plan MODEL:RUN`. Run IDs are explicit, pairs must be unique, and entries are submitted in the given order. For example, a fresh four-model, three-repetition evaluation can use:
+
+```bash
+bash run_Nexus_Swan.slurm --plan \
+    gpt-oss-120b:1 gpt-oss-120b:2 gpt-oss-120b:3 \
+    gpt-oss-20b:1 gpt-oss-20b:2 gpt-oss-20b:3 \
+    Qwen3-32B:1 Llama-3.3-70B-Instruct:1 \
+    Qwen3-32B:2 Llama-3.3-70B-Instruct:2 \
+    Qwen3-32B:3 Llama-3.3-70B-Instruct:3
+```
+
+Both multi-job modes use resume mode: completed checkpoints are skipped, incomplete runs continue, and new runs start from scratch. To continue a partially completed experiment without revisiting an already processed repetition (including its retryable errors), explicitly omit that model/run pair from the plan. For example, use the plan above without `gpt-oss-120b:1` if Run1 has already been processed and its results are to be preserved. The launcher refuses to submit another plan or single job while this project's Slurm jobs are active. If a job fails, later dependent jobs are canceled by Slurm; after all jobs have ended, inspect the failure and submit the appropriate remaining pairs. Completed repetitions included in a resumed plan may still receive jobs that skip their checkpointed benchmarks and retry errors. To add just Run4, use `bash run_Nexus_Swan.slurm gpt-oss-120b --run 4`. Do not invoke it as `sbatch run_Nexus_Swan.slurm MODEL` or submit a nested job from a compute allocation.
+
+#### Reservation and GPU options
+
+- `NEXUS_SWAN_ALL_H200=0` (default) preserves the model-specific GPU mapping; `NEXUS_SWAN_ALL_H200=1` requests H200 for every model, preserving GPU counts and RAM requests.
+- `NEXUS_SWAN_RESERVATION` specifies an HCC-provided H200 reservation. The launcher adds `--reservation` only to H200 jobs; L40S jobs remain in the general queue unless overridden by external Slurm settings.
+- `NEXUS_SWAN_RESERVATION_TIME_MIN` optionally adds `--time-min` to reserved H200 jobs. This permits Slurm to shorten an allocation for backfill; it does not guarantee enough time to finish a repetition. Leave it unset to request the full walltime.
+- `NEXUS_SWAN_TIME` sets walltime (default seven days). For a pilot, use a shorter walltime, for example `NEXUS_SWAN_TIME=02:00:00 bash run_Nexus_Swan.slurm gpt-oss-120b` in a dedicated project with a small benchmark set.
+
+For an all-H200 reservation, set the following variables before submitting the desired plan (replace the placeholders with your actual allocation details):
+
+```bash
+unset SBATCH_RESERVATION SBATCH_TIME_MIN
+export NEXUS_SWAN_ALL_H200=1
+export SBATCH_ACCOUNT=YOUR_ACCOUNT
+export NEXUS_SWAN_RESERVATION=YOUR_RESERVATION
+export NEXUS_SWAN_TIME=7-00:00:00
+export NEXUS_SWAN_RESERVATION_TIME_MIN=02:00:00
+```
+
+Check the reservation, node resources and actual assigned walltime with `scontrol` and `squeue` before and after submitting. Ordinary shared GPU access does not require a dedicated reservation. For an interrupted Run2, use `bash run_Nexus_Swan.slurm gpt-oss-120b --run 2 --resume` after the project jobs have ended, retaining the same GPU and inference configuration. The seven-day walltime is a scheduler limit, not a predicted runtime. GPU changes may affect runtime and timeout-dependent outcomes; validate new model/GPU combinations before production use.
+
+#### Benchmark errors and job dependencies
+
+The analysis runner still returns a nonzero status when retryable benchmark errors remain. The Swan worker captures the runner's output and, for exit code 1 only, recognizes a fully processed **888-benchmark** repetition with recorded retryable errors if the following checks pass:
+
+- Exactly one model summary accounts for all 888 inputs (`completed + skipped + retryable_errors`) and reports at least one retryable error.
+- The expected model/run completion footer is present at the end of the captured output.
+- No in-flight workbook transaction (`.pending`) remains, and the expected `errors.tsv` and run result directory exist.
+- `results_Nexus.xlsx` passes ZIP integrity checks and contains the expected `<model-id>_RunN` worksheet.
+
+Only in that case does the worker convert the runner's exit code 1 to exit code 0, allowing the next `afterok` job to start. Other nonzero exit codes, output capture failures, or unsuccessful completion checks retain failure behavior. This exception is intentionally limited by the hard-coded count of 888 inputs; smaller pilot runs and collections with other input counts do not receive this special handling. The checks do not validate every worksheet row or establish the correctness of every verdict. A successful Slurm status can therefore coexist with benchmark errors: inspect `.nexus-checkpoints/<model-id>/RunN/errors.tsv`, the run log and the workbook when reporting results. Error benchmarks remain eligible for retry if the same repetition is explicitly resumed. No analysis algorithm, timeout, refinement limit, checkpoint format or inference configuration is changed by this worker-side policy. The full chained execution should be validated on Swan before relying on this policy for a new production evaluation.
 
 The launcher selects a local vLLM port from the Slurm job ID unless `NEXUS_PORT` is set. Monitor jobs with `squeue -u "$USER"`; batch logs are written to `slurm_logs/<job-id>-<model-id>-RunN.log`. Batch jobs continue independently of the submitting terminal. Download the results and checkpoint directory from shared storage when finished; cluster work storage may be subject to purge policies. See [HCC GPU job submission](https://hcc.unl.edu/docs/submitting_jobs/submitting_gpu_jobs/) and [partition limits](https://hcc.unl.edu/docs/submitting_jobs/partitions/).
 

@@ -7,6 +7,8 @@ usage() {
 Usage:
   bash run_Nexus_Swan.slurm MODEL [--run N] [--resume]
   bash run_Nexus_Swan.slurm --models MODEL:COUNT [MODEL:COUNT ...]
+  bash run_Nexus_Swan.slurm --plan MODEL:RUN [MODEL:RUN ...]
+Explicit plan: run IDs are exact; jobs are submitted in the given order with resume.
 Single submission: Run1 by default; use --resume to continue an existing run.
 Multiple submissions: counts are TOTAL repetitions (Run1..RunN), in model order.
   Completed repetitions are skipped by the runner; unfinished ones resume.
@@ -20,7 +22,8 @@ Resources:
   Llama-3.3-70B-Instruct: 2 H200, 256G RAM
 Environment variables:
   NEXUS_SWAN_TIME         Slurm walltime (default 7-00:00:00)
-  NEXUS_SWAN_RESERVATION  HCC-provided reservation name (default none)
+  NEXUS_SWAN_RESERVATION  HCC-provided H200 reservation name (default none)
+  NEXUS_SWAN_RESERVATION_TIME_MIN  Optional H200 minimum walltime for backfill
   NEXUS_SWAN_CONDA_ENV    Existing dependency environment (default $NRDSTOR/nexus-deps)
   NEXUS_PORT             Local server port (default derived from job ID)
 HELP
@@ -52,6 +55,12 @@ resources() {
         gpt-oss-120b|Qwen3-32B) constraint=gpu_h200; gpus=1; memory=128G ;;
         Llama-3.3-70B-Instruct) constraint=gpu_h200; gpus=2; memory=256G ;;
         *) die "Unknown model: $1" ;;
+    esac
+    # Optional all-H200 mode; default preserves tested GPU mapping.
+    case "${NEXUS_SWAN_ALL_H200:-0}" in
+        0) ;;
+        1) constraint=gpu_h200 ;;
+        *) die 'NEXUS_SWAN_ALL_H200 must be 0 or 1.' ;;
     esac
     [[ -f "models/$1/config.json" ]] || die "Download $1 first."
     # Preserve the tested model-specific allocation and tensor-parallel settings.
@@ -99,6 +108,19 @@ if (( ! worker )); then
             done
             models+=("$name"); counts+=("$count")
         done
+    elif [[ "$1" == --plan ]]; then
+        multi=2; shift
+        (( $# > 0 )) || die 'Specify MODEL:RUN entries.'
+        declare -A seen_pairs=()
+        for spec in "$@"; do
+            [[ "$spec" == *:* ]] || die "Expected MODEL:RUN, got $spec."
+            name="${spec%:*}"; run="${spec##*:}"
+            valid_run "$run" || die "Invalid run ID: $spec."
+            resources "$name"
+            [[ -z "${seen_pairs[$spec]:-}" ]] || die "Duplicate model/run: $spec"
+            seen_pairs[$spec]=1
+            models+=("$name"); counts+=("$run")
+        done
     else
         parse_single "$@"
     fi
@@ -122,7 +144,13 @@ if (( ! worker )); then
             --time="${NEXUS_SWAN_TIME:-7-00:00:00}" --chdir="$root_directory"
             --output="$root_directory/slurm_logs/%j-$model-Run$run_id.log")
         if [[ -n "$previous_job" ]]; then options+=(--kill-on-invalid-dep=yes); fi
-        if [[ -n "${NEXUS_SWAN_RESERVATION:-}" ]]; then options+=(--reservation="$NEXUS_SWAN_RESERVATION"); fi
+        # H200-only reservation routing; L40S jobs stay in the general queue.
+        if [[ "$constraint" == gpu_h200 && -n "${NEXUS_SWAN_RESERVATION:-}" ]]; then
+            options+=(--reservation="$NEXUS_SWAN_RESERVATION")
+            if [[ -n "${NEXUS_SWAN_RESERVATION_TIME_MIN:-}" ]]; then
+                options+=(--time-min="$NEXUS_SWAN_RESERVATION_TIME_MIN")
+            fi
+        fi
         local submitted
         if ! submitted="$(sbatch "${options[@]}" "$root_directory/run_Nexus_Swan.slurm"             --worker "$root_directory" "$model" --run "$run_id" "$@")"; then
             die 'Submission failed; earlier submitted jobs may still run. Check squeue before retrying.'
@@ -131,7 +159,11 @@ if (( ! worker )); then
         [[ "$previous_job" =~ ^[0-9]+$ ]] || die "Unexpected sbatch response: $submitted. Check squeue before retrying."
         echo "Submitted job $previous_job: $model Run$run_id ($gpus GPU(s), $constraint, $memory RAM, 8 CPUs)."
     }
-    if (( multi )); then
+    if (( multi == 2 )); then
+        for i in "${!models[@]}"; do
+            submit_one "${models[i]}" "${counts[i]}" --resume
+        done
+    elif (( multi == 1 )); then
         for i in "${!models[@]}"; do
             for (( n=1; n<=counts[i]; n++ )); do
                 submit_one "${models[i]}" "$n" --resume
@@ -169,4 +201,60 @@ echo "Job $SLURM_JOB_ID on $(hostname), model=$model, run=$run_id, project=$root
 export NEXUS_PORT="${NEXUS_PORT:-$((20000 + SLURM_JOB_ID % 40000))}"
 echo "Local vLLM port: $NEXUS_PORT"
 nvidia-smi
-exec bash "$root_directory/run_Nexus.sh" "${resume_args[@]}" --run "$run_id" --models "$model"
+# Accept fully processed runs with recorded benchmark errors.
+run_log=$(mktemp)
+trap 'rm -f "$run_log"' EXIT
+
+set +e
+bash "$root_directory/run_Nexus.sh" "${resume_args[@]}" --run "$run_id" --models "$model" 2>&1 | tee "$run_log"
+status=("${PIPESTATUS[@]}")
+set -e
+
+(( status[1] == 0 )) || exit 1
+rc=${status[0]}
+(( rc == 1 )) || exit "$rc"
+
+if "$root_directory/.venv/bin/python" -I - "$run_log" "$root_directory" "$model" "$run_id" <<'PY_CHECK_FINISHED'
+from pathlib import Path
+import re, sys, zipfile
+import xml.etree.ElementTree as ET
+
+log, root = map(Path, sys.argv[1:3])
+model, run = sys.argv[3:]
+lines = [x for x in log.read_text(errors="replace").splitlines() if x.strip()]
+
+summaries = [
+    m for line in lines
+    if (m := re.fullmatch(
+        r"Model summary: completed=(\d+) skipped=(\d+) retryable_errors=(\d+)", line))
+]
+assert len(summaries) == 1
+completed, skipped, errors = map(int, summaries[0].groups())
+assert completed + skipped + errors == 888
+assert errors > 0
+
+assert lines[-4:] == [
+    f"Finished model: {model} Run{run}",
+    "Finished with retryable benchmark errors (see .nexus-checkpoints/*/Run*/errors.tsv).",
+    f"Results: {root}/results_Nexus",
+    f"Nexus Excel: {root}/results_Nexus.xlsx"
+]
+
+state = root / ".nexus-checkpoints"
+assert not (state / ".pending").exists()
+assert (state / model / f"Run{run}" / "errors.tsv").is_file()
+assert (root / "results_Nexus" / model / f"Run{run}").is_dir()
+
+with zipfile.ZipFile(root / "results_Nexus.xlsx") as z:
+    assert z.testzip() is None
+    tree = ET.fromstring(z.read("xl/workbook.xml"))
+    assert any(e.get("name") == f"{model}_Run{run}"
+               for e in tree.findall(".//{*}sheet"))
+PY_CHECK_FINISHED
+then
+    echo "Run finished with recorded benchmark errors; continuing the job chain."
+    exit 0
+fi
+
+exit "$rc"
+
