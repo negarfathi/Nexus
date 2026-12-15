@@ -21,6 +21,8 @@ Resources:
   gpt-oss-120b, Qwen3-32B: 1 H200, 128G RAM
   Llama-3.3-70B-Instruct: 2 H200, 256G RAM
 Environment variables:
+  NEXUS_SWAN_PARTITION    gpu (default) or guest_gpu (preemptable; resume required)
+  NEXUS_SWAN_ALL_H200     1 requests H200 for all models (default 0)
   NEXUS_SWAN_TIME         Slurm walltime (default 7-00:00:00)
   NEXUS_SWAN_RESERVATION  HCC-provided H200 reservation name (default none)
   NEXUS_SWAN_RESERVATION_TIME_MIN  Optional H200 minimum walltime for backfill
@@ -125,6 +127,18 @@ if (( ! worker )); then
         parse_single "$@"
     fi
 
+    partition="${NEXUS_SWAN_PARTITION:-gpu}"
+    case "$partition" in
+        gpu|guest_gpu) ;;
+        *) die 'NEXUS_SWAN_PARTITION must be gpu or guest_gpu.' ;;
+    esac
+    if [[ "$partition" == guest_gpu ]]; then
+        [[ -z "${NEXUS_SWAN_RESERVATION:-}${NEXUS_SWAN_RESERVATION_TIME_MIN:-}${SBATCH_RESERVATION:-}${SBATCH_TIME_MIN:-}" ]] || die 'Guest mode cannot use reservation or reservation time-min settings.'
+        if (( multi == 0 )); then
+            [[ ${#resume_args[@]} == 1 ]] || die 'Guest jobs require --resume (also enabled by --plan/--models).'
+        fi
+    fi
+
     # Serialize submissions as well as execution. A separate lock avoids
     # blocking the worker's workbook lock while the plan is being submitted.
     exec 8>"$root_directory/.nexus-submit.lock"
@@ -139,11 +153,15 @@ if (( ! worker )); then
         local dependency=singleton
         if [[ -n "$previous_job" ]]; then dependency+=",afterok:$previous_job"; fi
         local options=(--parsable --job-name="$job_name" --dependency="$dependency"
-            --partition=gpu --constraint="$constraint" --nodes=1 --ntasks=1
+            --partition="$partition" --constraint="$constraint" --nodes=1 --ntasks=1
             --gres="gpu:$gpus" --cpus-per-task=8 --mem="$memory"
             --time="${NEXUS_SWAN_TIME:-7-00:00:00}" --chdir="$root_directory"
-            --output="$root_directory/slurm_logs/%j-$model-Run$run_id.log")
+            --output="$root_directory/slurm_logs/%j-$model-Run$run_id.log" --open-mode=append)
         if [[ -n "$previous_job" ]]; then options+=(--kill-on-invalid-dep=yes); fi
+        # Keep attempts in one log; Slurm restarts the same --resume command.
+        if [[ "$partition" == guest_gpu ]]; then
+            options+=(--requeue)
+        fi
         # H200-only reservation routing; L40S jobs stay in the general queue.
         if [[ "$constraint" == gpu_h200 && -n "${NEXUS_SWAN_RESERVATION:-}" ]]; then
             options+=(--reservation="$NEXUS_SWAN_RESERVATION")
@@ -157,7 +175,7 @@ if (( ! worker )); then
         fi
         previous_job="${submitted%%;*}"
         [[ "$previous_job" =~ ^[0-9]+$ ]] || die "Unexpected sbatch response: $submitted. Check squeue before retrying."
-        echo "Submitted job $previous_job: $model Run$run_id ($gpus GPU(s), $constraint, $memory RAM, 8 CPUs)."
+        echo "Submitted job $previous_job: $model Run$run_id ($partition, $gpus GPU(s), $constraint, $memory RAM, 8 CPUs)."
     }
     if (( multi == 2 )); then
         for i in "${!models[@]}"; do
@@ -198,7 +216,28 @@ export HF_HOME="${HF_HOME:-$WORK/nexus-cache/huggingface}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$WORK/nexus-cache}"
 mkdir -p "$UV_CACHE_DIR" "$UV_PYTHON_INSTALL_DIR" "$HF_HOME" "$XDG_CACHE_HOME"
 echo "Job $SLURM_JOB_ID on $(hostname), model=$model, run=$run_id, project=$root_directory"
-export NEXUS_PORT="${NEXUS_PORT:-$((20000 + SLURM_JOB_ID % 40000))}"
+if [[ "${NEXUS_RESERVED_ISOLATED:-0}" == 1 ]]; then
+    export NEXUS_PORT="${NEXUS_PORT:-$((50000 + SLURM_JOB_ID % 10000))}"
+else
+    export NEXUS_PORT="${NEXUS_PORT:-$((20000 + SLURM_JOB_ID % 40000))}"
+fi
+# The existing GPT jobs use the original 20000 + job ID % 40000 ports.
+# Fail closed if this worker cannot see exactly the requested H200 devices or port is busy.
+if [[ "${NEXUS_RESERVED_ISOLATED:-0}" == 1 ]]; then
+    [[ "$(hostname -s)" == c0619 ]] || die 'Unexpected reserved node.'
+    "$root_directory/.venv/bin/python" - "$gpus" "$NEXUS_PORT" <<'PY_ISOLATION'
+import socket, sys, torch
+n, port = map(int, sys.argv[1:])
+assert torch.cuda.device_count() == n, f'Expected {n} visible GPUs, found {torch.cuda.device_count()}'
+for i in range(n):
+    name = torch.cuda.get_device_name(i)
+    assert 'H200' in name, name
+    print(f'Allocated CUDA device {i}: {name}')
+with socket.socket() as s:
+    s.bind(('127.0.0.1', port))
+print('Isolated GPU and port preflight OK', flush=True)
+PY_ISOLATION
+fi
 echo "Local vLLM port: $NEXUS_PORT"
 nvidia-smi
 # Accept fully processed runs with recorded benchmark errors.
