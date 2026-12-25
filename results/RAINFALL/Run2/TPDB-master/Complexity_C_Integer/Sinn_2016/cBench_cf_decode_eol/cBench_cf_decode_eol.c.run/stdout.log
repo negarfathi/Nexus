@@ -1,0 +1,238 @@
+cf_decode_eol===/job/input/input.c:4===@15,@42
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['    for (zeros = 0; zeros < 12 - 1; zeros++) {', '    for (;;) {']
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cBench	office_ghostscript/src/scfd.c	cf_decode_eol	
+
+//Complexity: O(n)
+void cf_decode_eol(int ss_bits, int ss_bits_left, int ss_K, int pr_ptr, int pr_limit)
+{
+    /*register const byte *p;
+    const byte *rlimit;
+    uint bits;*/
+    int bits_left;
+    int zeros;
+    int look_ahead;
+    int p; //modelling register const byte *p;
+    int rlimit; //modelling const byte *rlimit;
+    p = pr_ptr, rlimit = pr_limit, bits_left = ss_bits_left;
+// >>> Infill Define <<<
+    for (zeros = 0; zeros < 12 - 1; zeros++) {
+// >>> Infill Update Begin <<<
+
+	if (bits_left < 1) {
+	    if (rlimit - p < 3) {
+		//int c;
+		if (p < rlimit)
+		    ++p;
+		    //c = *++p;
+		else
+		    goto out;
+		/*if (ss->FirstBitLowOrder)
+		    c = byte_reverse_bits[c];
+		bits = (bits << 8) + c, bits_left += 8;*/
+		bits_left += 8;
+	    } else {
+		/*if (ss->FirstBitLowOrder)
+		    bits = (bits << 24) + ((uint) byte_reverse_bits[p[1]] << 16) + ((uint) byte_reverse_bits[p[2]] << 8) + byte_reverse_bits[p[3]];
+		else
+		    bits = (bits << 24) + ((uint) p[1] << 16) + ((uint) p[2] << 8) + p[3];*/
+		bits_left += 24, p += 3;
+	    }
+	};
+	/*if (((bits >> (bits_left - (1))) & ((1 << (1)) - 1)))
+	    return -(zeros + 1);
+	(bits_left -= (1));*/
+	(bits_left -= (1));
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+    }
+    look_ahead = (ss_K > 0 ? 2 : 1);
+    for (;;) {
+	if (bits_left < look_ahead) {
+	    if (rlimit - p < 3) {
+		//int c;
+		if (p < rlimit)
+		    ++p;
+		    //c = *++p;
+		else
+		    goto back;
+		/*if (ss->FirstBitLowOrder)
+		    c = byte_reverse_bits[c];
+		bits = (bits << 8) + c, bits_left += 8;*/
+		bits_left += 8;
+	    } else {
+		/*if (ss->FirstBitLowOrder)
+		    bits = (bits << 24) + ((uint) byte_reverse_bits[p[1]] << 16) + ((uint) byte_reverse_bits[p[2]] << 8) + byte_reverse_bits[p[3]];
+		else
+		    bits = (bits << 24) + ((uint) p[1] << 16) + ((uint) p[2] << 8) + p[3];*/
+		bits_left += 24, p += 3;
+	    }
+	};
+	/*if (((bits >> (bits_left - (1))) & ((1 << (1)) - 1)))
+	    break;*/
+	(bits_left -= (1));
+    }
+    /*(bits_left -= (1));
+    pr->ptr = p -= (bits_left >> 3), ss->bits = bits >>= (bits_left & ~7), ss->bits_left = bits_left &= 7;
+    return 1;*/
+    return;
+  back:/*bits &= (1 << bits_left) - 1;
+    bits_left += 12 - 1;
+    pr->ptr = p -= (bits_left >> 3), ss->bits = bits >>= (bits_left & ~7), ss->bits_left = bits_left &= 7;*/
+  out:return; // 0
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 82
+  → Lines after preprocessing: 56
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - goto statement inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cBench	office_ghostscript/src/scfd.c	cf_decode_eol	
+
+//Complexity: O(n)
+void cf_decode_eol(int ss_bits, int ss_bits_left, int ss_K, int pr_ptr, int pr_limit)
+{
+    /*register const byte *p;
+    const byte *rlimit;
+    uint bits;*/
+    int bits_left;
+    int zeros;
+    int look_ahead;
+    int p; //modelling register const byte *p;
+    int rlimit; //modelling const byte *rlimit;
+    p = pr_ptr, rlimit = pr_limit, bits_left = ss_bits_left;
+    for (zeros = 0; zeros < 12 - 1; zeros++) {
+	if (bits_left < 1) {
+	    if (rlimit - p < 3) {
+		//int c;
+		if (p < rlimit)
+		    ++p;
+		    //c = *++p;
+		else
+		    goto out;
+		/*if (ss->FirstBitLowOrder)
+		    c = byte_reverse_bits[c];
+		bits = (bits << 8) + c, bits_left += 8;*/
+		bits_left += 8;
+	    } else {
+		/*if (ss->FirstBitLowOrder)
+		    bits = (bits << 24) + ((uint) byte_reverse_bits[p[1]] << 16) + ((uint) byte_reverse_bits[p[2]] << 8) + byte_reverse_bits[p[3]];
+		else
+		    bits = (bits << 24) + ((uint) p[1] << 16) + ((uint) p[2] << 8) + p[3];*/
+		bits_left += 24, p += 3;
+	    }
+	};
+	/*if (((bits >> (bits_left - (1))) & ((1 << (1)) - 1)))
+	    return -(zeros + 1);
+	(bits_left -= (1));*/
+	(bits_left -= (1));
+    }
+    look_ahead = (ss_K > 0 ? 2 : 1);
+    int old_rank1, new_rank1 = rlimit - p;
+    for (;;) {
+        old_rank1 = new_rank1;
+
+	if (bits_left < look_ahead) {
+	    if (rlimit - p < 3) {
+		//int c;
+		if (p < rlimit)
+		    ++p;
+		    //c = *++p;
+		else
+		    goto back;
+		/*if (ss->FirstBitLowOrder)
+		    c = byte_reverse_bits[c];
+		bits = (bits << 8) + c, bits_left += 8;*/
+		bits_left += 8;
+	    } else {
+		/*if (ss->FirstBitLowOrder)
+		    bits = (bits << 24) + ((uint) byte_reverse_bits[p[1]] << 16) + ((uint) byte_reverse_bits[p[2]] << 8) + byte_reverse_bits[p[3]];
+		else
+		    bits = (bits << 24) + ((uint) p[1] << 16) + ((uint) p[2] << 8) + p[3];*/
+		bits_left += 24, p += 3;
+	    }
+	};
+	/*if (((bits >> (bits_left - (1))) & ((1 << (1)) - 1)))
+	    break;*/
+	(bits_left -= (1));
+        new_rank1 = rlimit - p;
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(1));
+    }
+    /*(bits_left -= (1));
+    pr->ptr = p -= (bits_left >> 3), ss->bits = bits >>= (bits_left & ~7), ss->bits_left = bits_left &= 7;
+    return 1;*/
+    return;
+  back:/*bits &= (1 << bits_left) - 1;
+    bits_left += 12 - 1;
+    pr->ptr = p -= (bits_left >> 3), ss->bits = bits >>= (bits_left & ~7), ss->bits_left = bits_left &= 7;*/
+  out:return; // 0
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 83
+  → Lines after preprocessing: 58
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - goto statement inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

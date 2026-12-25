@@ -1,0 +1,147 @@
+realbubble===/job/input/input.c:3===12,@9
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['    for(j = 0; j < i; j++)', '  for(i = length - 1; i > 0; i--)']
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void realbubble(int length)
+{
+  //int *array;
+  int i, j, temp;
+  int test; /*use this only if unsure whether the list is already sorted or not*/
+
+  for(i = length - 1; i > 0; i--)
+  {
+    test=0;
+    // >>> Infill Define <<<
+    int old_rank1, old_rank2;
+    int new_rank1 = i;
+    int new_rank2 = i;
+    // >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+    old_rank2 = new_rank2;
+    new_rank2 = i - j;
+    // >>> Infill Update End <<<
+    for(j = 0; j < i; j++)
+    {
+      if(nondet() > nondet()) /* compare neighboring elements */
+      {
+        temp = nondet();    /* swap array[j] and array[j+1] */
+        ;//array[j] = array[j+1];
+        ;//array[j+1] = temp;
+        test=1;
+      }
+      // >>> Infill Assert <<<
+      //@ assert((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0 && old_rank2 >= 0;
+      //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(j < i));
+      //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(i > 0));
+    } /*end for j*/
+    if(test==0) break; /*will exit if the list is sorted!*/
+  } /*end for i*/
+      
+}/*end bubbleSort*/
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 40
+  → Lines after preprocessing: 35
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void realbubble(int length)
+{
+  //int *array;
+  int i, j, temp;
+  int test; /*use this only if unsure whether the list is already sorted or not*/
+
+  int old_rank1, new_rank1 = length - 1;
+  for(i = length - 1; i > 0; i--)
+  {
+    test=0;
+    for(j = 0; j < i; j++)
+    {
+      if(nondet() > nondet()) /* compare neighboring elements */
+      {
+        temp = nondet();    /* swap array[j] and array[j+1] */
+        ;//array[j] = array[j+1];
+        ;//array[j+1] = temp;
+        test=1;
+      }
+    } /*end for j*/
+    if(test==0) break; /*will exit if the list is sorted!*/
+    old_rank1 = new_rank1;
+    new_rank1 = i - 1;
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(i > 0));
+  } /*end for i*/
+      
+}/*end bubbleSort*/
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 32
+  → Lines after preprocessing: 29
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNSUPPORTED
+Runtime: 415400 milliseconds

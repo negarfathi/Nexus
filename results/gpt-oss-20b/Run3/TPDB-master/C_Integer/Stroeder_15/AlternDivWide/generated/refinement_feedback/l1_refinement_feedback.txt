@@ -1,0 +1,624 @@
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        "l1_v2"
+      ],
+      "op": "="
+    }
+  ],
+  "op": "not"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "op": "not",
+  "args": [
+    {
+      "op": "=",
+      "args": [
+        "l1_v2",
+        "l1_v2"
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+RECURRENT_REACHABILITY: failed - no reachable loop-header state belongs to the recurrent set.
+
+RECURRENT_EXISTENTIAL_PROGRESS: passed
+
+
+RECURRENT_SET_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"non-terminating","checks":[{"description":"no reachable loop-header state belongs to the recurrent set.","expected":"sat","name":"RECURRENT_REACHABILITY","observed":"unsat","query_condition":"l1_reachable_recurrent_set","status":"invalid"},{"description":"some recurrent-set state has no completed iteration back into the set.","expected":"unsat","name":"RECURRENT_EXISTENTIAL_PROGRESS","observed":"unsat","query_condition":"[Not(l1_v2 == l1_v2),\n Not(Exists([l1_v2_next, l1_v3_next, l1_v1_next],\n            And(Not(0 == l1_v2),\n                Or(And(And(0 != l1_v2, l1_v2 < 0 - l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 - 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 > l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 + 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 <= l1_v3),\n                       l1_v1_next == l1_v1,\n                       0 == l1_v2_next,\n                       l1_v3_next == l1_v3)),\n                Not(l1_v2_next == l1_v2_next))))]","status":"valid"}],"components":{"recurrent_set":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        5
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v2",
+        -5
+      ],
+      "op": "<"
+    }
+  ],
+  "op": "or"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "op": "or",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        5
+      ]
+    },
+    {
+      "op": "<",
+      "args": [
+        "l1_v2",
+        -5
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+RECURRENT_REACHABILITY: passed
+
+RECURRENT_EXISTENTIAL_PROGRESS: failed - some recurrent-set state has no completed iteration back into the set.
+COUNTEREXAMPLE:
+[l1_v3 = -7, l1_v1 = 4, l1_v2 = 6]
+
+
+RECURRENT_SET_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"non-terminating","checks":[{"description":"no reachable loop-header state belongs to the recurrent set.","expected":"sat","name":"RECURRENT_REACHABILITY","observed":"sat","query_condition":"l1_reachable_recurrent_set","status":"valid"},{"counterexample":{"assignments":{"l1_v1":"4","l1_v2":"6","l1_v3":"-7"},"kind":"model"},"description":"some recurrent-set state has no completed iteration back into the set.","expected":"unsat","name":"RECURRENT_EXISTENTIAL_PROGRESS","observed":"sat","query_condition":"[Or(5 < l1_v2, -5 > l1_v2),\n Not(Exists([l1_v2_next, l1_v3_next, l1_v1_next],\n            And(Not(0 == l1_v2),\n                Or(And(And(0 != l1_v2, l1_v2 < 0 - l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 - 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 > l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 + 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 <= l1_v3),\n                       l1_v1_next == l1_v1,\n                       0 == l1_v2_next,\n                       l1_v3_next == l1_v3)),\n                Or(5 < l1_v2_next, -5 > l1_v2_next))))]","status":"invalid"}],"components":{"recurrent_set":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        5
+      ],
+      "op": "<"
+    },
+    "l1_v2",
+    "l1_v2"
+  ],
+  "op": "ite"
+}
+
+FEEDBACK:
+[
+  {
+    "check": "candidate-structure",
+    "message": "A terminating candidate must contain exactly one invariant and one ranking-function, with no recurrent-set expressions. Found 0 invariant(s), 1 ranking-function(s), and 0 recurrent-set(s).",
+    "path": "$.candidate_expressions"
+  }
+]
+
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+Syntactic repair must preserve the prior candidate_kind. Repair the grammar error without changing the proof hypothesis.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 2 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+Syntactic repair must preserve the prior candidate_kind. Repair the grammar error without changing the proof hypothesis.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+Syntactic repair must preserve the prior candidate_kind. Repair the grammar error without changing the proof hypothesis.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 7 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        6
+      ],
+      "op": ">="
+    },
+    {
+      "args": [
+        {
+          "args": [
+            "l1_v2",
+            2
+          ],
+          "op": "mod"
+        },
+        0
+      ],
+      "op": "="
+    }
+  ],
+  "op": "and"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">=",
+      "args": [
+        "l1_v2",
+        6
+      ]
+    },
+    {
+      "op": "=",
+      "args": [
+        {
+          "op": "mod",
+          "args": [
+            "l1_v2",
+            2
+          ]
+        },
+        0
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+RECURRENT_REACHABILITY: passed
+
+RECURRENT_EXISTENTIAL_PROGRESS: failed - some recurrent-set state has no completed iteration back into the set.
+COUNTEREXAMPLE:
+[l1_v1 = 5, l1_v2 = 6, l1_v3 = -7]
+
+
+RECURRENT_SET_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"non-terminating","checks":[{"description":"no reachable loop-header state belongs to the recurrent set.","expected":"sat","name":"RECURRENT_REACHABILITY","observed":"sat","query_condition":"l1_reachable_recurrent_set","status":"valid"},{"counterexample":{"assignments":{"l1_v1":"5","l1_v2":"6","l1_v3":"-7"},"kind":"model"},"description":"some recurrent-set state has no completed iteration back into the set.","expected":"unsat","name":"RECURRENT_EXISTENTIAL_PROGRESS","observed":"sat","query_condition":"[And(6 <= l1_v2, 0 == l1_v2%2),\n Not(Exists([l1_v2_next, l1_v3_next, l1_v1_next],\n            And(Not(0 == l1_v2),\n                Or(And(And(0 != l1_v2, l1_v2 < 0 - l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 - 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 > l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 + 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 <= l1_v3),\n                       l1_v1_next == l1_v1,\n                       0 == l1_v2_next,\n                       l1_v3_next == l1_v3)),\n                And(6 <= l1_v2_next, 0 == l1_v2_next%2))))]","status":"invalid"}],"components":{"recurrent_set":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "args": [
+    {
+      "args": [
+        {
+          "args": [
+            "l1_v2",
+            0
+          ],
+          "op": "="
+        }
+      ],
+      "op": "not"
+    },
+    {
+      "args": [
+        {
+          "args": [
+            "l1_v2",
+            {
+              "args": [
+                0,
+                "l1_v3"
+              ],
+              "op": "-"
+            }
+          ],
+          "op": "<"
+        },
+        {
+          "args": [
+            "l1_v2",
+            "l1_v3"
+          ],
+          "op": ">"
+        }
+      ],
+      "op": "or"
+    }
+  ],
+  "op": "and"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": "not",
+      "args": [
+        {
+          "op": "=",
+          "args": [
+            "l1_v2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "op": "or",
+      "args": [
+        {
+          "op": "<",
+          "args": [
+            "l1_v2",
+            {
+              "op": "-",
+              "args": [
+                0,
+                "l1_v3"
+              ]
+            }
+          ]
+        },
+        {
+          "op": ">",
+          "args": [
+            "l1_v2",
+            "l1_v3"
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+RECURRENT_REACHABILITY: passed
+
+RECURRENT_EXISTENTIAL_PROGRESS: failed - some recurrent-set state has no completed iteration back into the set.
+COUNTEREXAMPLE:
+[l1_v2 = 1, l1_v3 = -2, l1_v1 = 5]
+
+
+RECURRENT_SET_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"non-terminating","checks":[{"description":"no reachable loop-header state belongs to the recurrent set.","expected":"sat","name":"RECURRENT_REACHABILITY","observed":"sat","query_condition":"l1_reachable_recurrent_set","status":"valid"},{"counterexample":{"assignments":{"l1_v1":"5","l1_v2":"1","l1_v3":"-2"},"kind":"model"},"description":"some recurrent-set state has no completed iteration back into the set.","expected":"unsat","name":"RECURRENT_EXISTENTIAL_PROGRESS","observed":"sat","query_condition":"[And(Not(0 == l1_v2), Or(l1_v2 < 0 - l1_v3, l1_v2 > l1_v3)),\n Not(Exists([l1_v3_next, l1_v2_next, l1_v1_next],\n            And(Not(0 == l1_v2),\n                Or(And(And(0 != l1_v2, l1_v2 < 0 - l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 - 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 > l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 + 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 <= l1_v3),\n                       l1_v1_next == l1_v1,\n                       0 == l1_v2_next,\n                       l1_v3_next == l1_v3)),\n                And(Not(0 == l1_v2_next),\n                    Or(l1_v2_next < 0 - l1_v3_next,\n                       l1_v2_next > l1_v3_next)))))]","status":"invalid"}],"components":{"recurrent_set":"invalid"},"loop_id":"l1","status":"invalid"}
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 2 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 7 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 7 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "args": [
+    {
+      "args": [
+        {
+          "args": [
+            "l1_v2",
+            5
+          ],
+          "op": ">"
+        },
+        {
+          "args": [
+            {
+              "args": [
+                0,
+                "l1_v2"
+              ],
+              "op": "-"
+            },
+            "l1_v3"
+          ],
+          "op": "<"
+        }
+      ],
+      "op": "and"
+    },
+    {
+      "args": [
+        {
+          "args": [
+            "l1_v2",
+            -5
+          ],
+          "op": "<"
+        },
+        {
+          "args": [
+            "l1_v2",
+            "l1_v3"
+          ],
+          "op": "<"
+        }
+      ],
+      "op": "and"
+    }
+  ],
+  "op": "or"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "op": "or",
+  "args": [
+    {
+      "op": "and",
+      "args": [
+        {
+          "op": ">",
+          "args": [
+            "l1_v2",
+            5
+          ]
+        },
+        {
+          "op": "<",
+          "args": [
+            {
+              "op": "-",
+              "args": [
+                0,
+                "l1_v2"
+              ]
+            },
+            "l1_v3"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "and",
+      "args": [
+        {
+          "op": "<",
+          "args": [
+            "l1_v2",
+            -5
+          ]
+        },
+        {
+          "op": "<",
+          "args": [
+            "l1_v2",
+            "l1_v3"
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+RECURRENT_REACHABILITY: passed
+
+RECURRENT_EXISTENTIAL_PROGRESS: failed - some recurrent-set state has no completed iteration back into the set.
+COUNTEREXAMPLE:
+[l1_v3 = 7, l1_v1 = 3, l1_v2 = 6]
+
+
+RECURRENT_SET_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"non-terminating","checks":[{"description":"no reachable loop-header state belongs to the recurrent set.","expected":"sat","name":"RECURRENT_REACHABILITY","observed":"sat","query_condition":"l1_reachable_recurrent_set","status":"valid"},{"counterexample":{"assignments":{"l1_v1":"3","l1_v2":"6","l1_v3":"7"},"kind":"model"},"description":"some recurrent-set state has no completed iteration back into the set.","expected":"unsat","name":"RECURRENT_EXISTENTIAL_PROGRESS","observed":"sat","query_condition":"[Or(And(5 < l1_v2, 0 - l1_v2 < l1_v3),\n    And(-5 > l1_v2, l1_v2 < l1_v3)),\n Not(Exists([l1_v3_next, l1_v2_next, l1_v1_next],\n            And(Not(0 == l1_v2),\n                Or(And(And(0 != l1_v2, l1_v2 < 0 - l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 - 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 > l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 + 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 <= l1_v3),\n                       l1_v1_next == l1_v1,\n                       0 == l1_v2_next,\n                       l1_v3_next == l1_v3)),\n                Or(And(5 < l1_v2_next,\n                       0 - l1_v2_next < l1_v3_next),\n                   And(-5 > l1_v2_next,\n                       l1_v2_next < l1_v3_next)))))]","status":"invalid"}],"components":{"recurrent_set":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "args": [
+    {
+      "args": [
+        {
+          "args": [
+            {
+              "args": [
+                "l1_v2",
+                0
+              ],
+              "op": "="
+            }
+          ],
+          "op": "not"
+        }
+      ],
+      "op": "not"
+    }
+  ],
+  "op": "not"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "op": "not",
+  "args": [
+    {
+      "op": "not",
+      "args": [
+        {
+          "op": "not",
+          "args": [
+            {
+              "op": "=",
+              "args": [
+                "l1_v2",
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+RECURRENT_REACHABILITY: passed
+
+RECURRENT_EXISTENTIAL_PROGRESS: failed - some recurrent-set state has no completed iteration back into the set.
+COUNTEREXAMPLE:
+[l1_v1 = 5, l1_v2 = -3, l1_v3 = 3]
+
+
+RECURRENT_SET_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"non-terminating","checks":[{"description":"no reachable loop-header state belongs to the recurrent set.","expected":"sat","name":"RECURRENT_REACHABILITY","observed":"sat","query_condition":"l1_reachable_recurrent_set","status":"valid"},{"counterexample":{"assignments":{"l1_v1":"5","l1_v2":"-3","l1_v3":"3"},"kind":"model"},"description":"some recurrent-set state has no completed iteration back into the set.","expected":"unsat","name":"RECURRENT_EXISTENTIAL_PROGRESS","observed":"sat","query_condition":"[Not(Not(Not(0 == l1_v2))),\n Not(Exists([l1_v2_next, l1_v3_next, l1_v1_next],\n            And(Not(0 == l1_v2),\n                Or(And(And(0 != l1_v2, l1_v2 < 0 - l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 - 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 > l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 + 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 <= l1_v3),\n                       l1_v1_next == l1_v1,\n                       0 == l1_v2_next,\n                       l1_v3_next == l1_v3)),\n                Not(Not(Not(0 == l1_v2_next))))))]","status":"invalid"}],"components":{"recurrent_set":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "args": [
+    {
+      "args": [
+        {
+          "args": [
+            "l1_v2",
+            -6
+          ],
+          "op": "<="
+        },
+        {
+          "args": [
+            "l1_v2",
+            6
+          ],
+          "op": ">="
+        }
+      ],
+      "op": "or"
+    },
+    {
+      "args": [
+        "l1_v3",
+        5
+      ],
+      "op": "="
+    }
+  ],
+  "op": "and"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": "or",
+      "args": [
+        {
+          "op": "<=",
+          "args": [
+            "l1_v2",
+            -6
+          ]
+        },
+        {
+          "op": ">=",
+          "args": [
+            "l1_v2",
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "op": "=",
+      "args": [
+        "l1_v3",
+        5
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+RECURRENT_REACHABILITY: passed
+
+RECURRENT_EXISTENTIAL_PROGRESS: passed
+
+
+RECURRENT_SET_RESULT: "valid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"non-terminating","checks":[{"description":"no reachable loop-header state belongs to the recurrent set.","expected":"sat","name":"RECURRENT_REACHABILITY","observed":"sat","query_condition":"l1_reachable_recurrent_set","status":"valid"},{"description":"some recurrent-set state has no completed iteration back into the set.","expected":"unsat","name":"RECURRENT_EXISTENTIAL_PROGRESS","observed":"unsat","query_condition":"[And(Or(-6 >= l1_v2, 6 <= l1_v2), 5 == l1_v3),\n Not(Exists([l1_v3_next, l1_v2_next, l1_v1_next],\n            And(Not(0 == l1_v2),\n                Or(And(And(0 != l1_v2, l1_v2 < 0 - l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 - 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 > l1_v3),\n                       l1_v1_next == l1_v1,\n                       l1_v2_next == (l1_v2 + 1)*-1,\n                       l1_v3_next == l1_v3),\n                   And(And(0 != l1_v2,\n                           l1_v2 >= 0 - l1_v3,\n                           l1_v2 <= l1_v3),\n                       l1_v1_next == l1_v1,\n                       0 == l1_v2_next,\n                       l1_v3_next == l1_v3)),\n                And(Or(-6 >= l1_v2_next, 6 <= l1_v2_next),\n                    5 == l1_v3_next))))]","status":"valid"}],"components":{"recurrent_set":"valid"},"loop_id":"l1","status":"valid"}

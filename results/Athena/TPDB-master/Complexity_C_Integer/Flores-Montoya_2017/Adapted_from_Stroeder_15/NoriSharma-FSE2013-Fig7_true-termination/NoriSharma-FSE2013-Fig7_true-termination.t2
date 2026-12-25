@@ -1,10 +1,14 @@
 ///*** 1_foo ***///
 START: foo_bb0;
+ERROR: assert_error;
 
 FROM: foo_bb0;
-var__temp_v.02 := vj;
+var__temp_v.02 := 0;
 var__temp_v.01 := vi;
-var__temp_v.0 := 0;
+var__temp_v.0 := vj;
+var__temp_v.02 := 0;
+var__temp_v.01 := vi;
+var__temp_v.0 := vj;
 TO: foo_bb1;
 
 FROM: foo_bb1;
@@ -14,20 +18,23 @@ v.0 := var__temp_v.0;
 TO: foo_bb1_end;
 
 FROM: foo_bb1_end;
-assume((v.01 < vM) || (v.02 < vN));
+assume((v.01 < vM) || (v.0 < vN));
 TO: foo_bb2;
 
 FROM: foo_bb1_end;
-assume((v.01 >= vM) && (v.02 >= vN));
+assume((v.01 >= vM) && (v.0 >= vN));
 TO: foo_bb3;
 
 FROM: foo_bb2;
 v2 := v.01 + 1;
-v3 := v.02 + 1;
-v4 := v.0 + 1;
-var__temp_v.02 := v3;
+v3 := v.0 + 1;
+v4 := v.02 + 1;
+var__temp_v.02 := v4;
 var__temp_v.01 := v2;
-var__temp_v.0 := v4;
+var__temp_v.0 := v3;
+var__temp_v.02 := v4;
+var__temp_v.01 := v2;
+var__temp_v.0 := v3;
 TO: foo_bb1;
 
 FROM: foo_bb3;

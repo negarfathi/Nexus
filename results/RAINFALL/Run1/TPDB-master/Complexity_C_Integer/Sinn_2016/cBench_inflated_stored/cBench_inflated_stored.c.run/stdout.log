@@ -1,0 +1,253 @@
+inflate_stored===/job/input/input.c:7===@20,@32,46,@45
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['\twhile (k < (16)) {', '\twhile (k < (16)) {', '\t\twhile (k < limit) { //in original code: limit = (8)', '\twhile (n-- > 0) { {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int random();
+
+void inflate_stored(int n, int k, int limit)
+{
+   k -= (n);
+   int old_rank1, new_rank1 = 16 - k;
+   while (k < (16)) {
+      old_rank1 = new_rank1;
+      k += 8;
+      new_rank1 = 16 - k;
+      //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+      //@ assert(new_rank1 >= 0 || !(k < 16));
+   }
+   k -= (16);
+   int old_rank2, new_rank2 = 16 - k;
+   while (k < (16)) {
+      old_rank2 = new_rank2;
+      k += 8;
+      new_rank2 = 16 - k;
+      //@ assert(old_rank2 > new_rank2 && old_rank2 >= 0);
+      //@ assert(new_rank2 >= 0 || !(k < 16));
+   }
+   if (random())//n != ((~b) & 0xffff)
+      return;
+   {
+      k -= (16);
+   }
+   int old_rank3, new_rank3 = n + 1;
+   while (n-- > 0) {
+      old_rank3 = new_rank3;
+      while (k < limit) {
+         k += 8;
+      }
+      new_rank3 = n + 1;
+      //@ assert(old_rank3 > new_rank3 && old_rank3 >= 0);
+      //@ assert(new_rank3 >= 0 || !(n > 0));
+   }
+   k -= (8);
+   return;
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 42
+  → Lines after preprocessing: 37
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+[✓] Supported program fragment check passed
+
+[Step] Checking ghost declaration and update layout...
+
+[✗] Ghost layout check failed (status 3)
+  - the loop body must start with old_rank2 = new_rank2; (snapshots in order, one per rank)
+  - the loop body must start with old_rank3 = new_rank3; (snapshots in order, one per rank)
+code check FALSE! status: 3
+LLM feedback received, waiting for Ultimate verification...
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 87
+  → Lines after preprocessing: 54
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+[✓] Supported program fragment check passed
+
+[Step] Checking ghost declaration and update layout...
+
+[✗] Ghost layout check failed (status 3)
+  - the loop body must start with old_rank2 = new_rank2; (snapshots in order, one per rank)
+  - the loop body must start with old_rank3 = new_rank3; (snapshots in order, one per rank)
+code check FALSE! status: 3
+LLM feedback received, waiting for Ultimate verification...
+save result: /job/rainfall-results/input.c
+Analysis attempt 1:
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 87
+  → Lines after preprocessing: 54
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+[✓] Supported program fragment check passed
+
+[Step] Checking ghost declaration and update layout...
+
+[✗] Ghost layout check failed (status 3)
+  - the loop body must start with old_rank2 = new_rank2; (snapshots in order, one per rank)
+  - the loop body must start with old_rank3 = new_rank3; (snapshots in order, one per rank)
+code check FALSE! status: 3
+LLM feedback received, waiting for Ultimate verification...
+save result: /job/rainfall-results/input.c
+Analysis attempt 2:
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 87
+  → Lines after preprocessing: 54
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[ERROR] AST parsing failed: <input>: At end of input
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cBench	security_pgp_d/src/zinflate.c	inflate_stored	
+//similar pattern can be found in cBench	security_pgp_d/src/zinflate.c	inflate_dynamic	
+
+int random();
+
+//Complexity: O(n)
+void inflate_stored(int n, int k, int limit)
+{
+   /* unsigned n;
+    unsigned w;
+    register ULONG b;
+    register unsigned k;
+    b = bb;
+    k = bk;
+    w = wp;
+    n = k & 7; {
+	b >>= (n);*/
+	k -= (n);
+    //}; {
+	{
+	    int old_rank1;
+	    int new_rank1 = 16 - k;
+	    while (k < (16)) {
+		old_rank1 = new_rank1;
+		/*if (--incnt < 0 && FillInBuf())
+			return 1;*/
+		//b |= (ULONG) * inptr++ << k;
+		k += 8;
+		new_rank1 = 16 - k;
+		//@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+		//@ assert(new_rank1 >= 0 || !(k < 16));
+	    }
+	}
+    //}
+    /*n = b & 0xffff; {
+	b >>= (16);*/
+	k -= (16);
+    //}
+    {
+	// >>> Infill Define <<<
+	while (k < (16)) {
+	    /*if (--incnt < 0 && FillInBuf())
+		return 1;*/
+	    //b |= (ULONG) * inptr++ << k;
+	    k += 8;
+	}
+    }
+    if (random())//n != ((~b) & 0xffff)
+	return;
+    {
+      //b >>= (16);
+      k -= (16);
+    }
+	while (n-- > 0) { {
+		while (k < limit) { //in original code: limit = (8)
+		    /*if (--incnt < 0 && FillInBuf())
+			return 1;*/
+		    //b |= (ULONG) * inptr++ << k;
+		    k += 8;
+		}
+	}
+	/*slide[w++] = b;
+	if (w == 8192) {
+	    flush(w);
+	    w = 0;
+	}*/
+	    {
+		//b >>= (8);
+		k -= (8);
+	    }
+	}
+	/*wp = w;
+	bb = b;
+	bk = k;*/
+	return;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+timeout: sending signal TERM to command ‘docker’
+timeout: sending signal KILL to command ‘docker’

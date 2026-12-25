@@ -1,9 +1,10 @@
 ///*** 1_main ***///
 START: main_bb0;
+ERROR: assert_error;
 
 FROM: main_bb0;
-var__temp_vam.0 := v0;
-var__temp_vbm.0 := v1;
+var__temp_vam.0 := nondef.0;
+var__temp_vbm.0 := nondef.1;
 TO: main_bb1;
 
 FROM: main_bb1;
@@ -20,8 +21,8 @@ assume(vam.0 == vbm.0);
 TO: main_bb3;
 
 FROM: main_bb2;
-v4 := vbm.0 + v1;
-v5 := vam.0 + v0;
+v2 := vbm.0 + nondef.4;
+v3 := vam.0 + nondef.5;
 TO: main_bb2_vam.1;
 FROM: main_bb2_vam.1;
 assume(vam.0 > vbm.0);
@@ -30,14 +31,14 @@ TO: main_bb2_svam.1;
 
 FROM: main_bb2_vam.1;
 assume(vam.0 <= vbm.0);
-vam.1 := v5;
+vam.1 := v3;
 TO: main_bb2_svam.1;
 
 FROM: main_bb2_svam.1;
 TO: main_bb2_vbm.1;
 FROM: main_bb2_vbm.1;
 assume(vam.0 > vbm.0);
-vbm.1 := v4;
+vbm.1 := v2;
 TO: main_bb2_svbm.1;
 
 FROM: main_bb2_vbm.1;
@@ -46,6 +47,8 @@ vbm.1 := vbm.0;
 TO: main_bb2_svbm.1;
 
 FROM: main_bb2_svbm.1;
+var__temp_vam.0 := vam.1;
+var__temp_vbm.0 := vbm.1;
 var__temp_vam.0 := vam.1;
 var__temp_vbm.0 := vbm.1;
 TO: main_bb1;

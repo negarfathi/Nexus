@@ -1,5 +1,6 @@
 ///*** 1_foo ***///
 START: foo_bb0;
+ERROR: assert_error;
 
 FROM: foo_bb0;
 TO: foo_bb0_vx.y;
@@ -14,28 +15,31 @@ vx.y := vy;
 TO: foo_bb0_svx.y;
 
 FROM: foo_bb0_svx.y;
+var__temp_v.02 := 0;
+var__temp_v.01 := vy;
 var__temp_v.1 := vx.y;
-var__temp_v.01 := 0;
-var__temp_v.0 := vy;
+var__temp_v.02 := 0;
+var__temp_v.01 := vy;
+var__temp_v.1 := vx.y;
 TO: foo_bb1;
 
 FROM: foo_bb1;
-v.1 := var__temp_v.1;
+v.02 := var__temp_v.02;
 v.01 := var__temp_v.01;
-v.0 := var__temp_v.0;
+v.1 := var__temp_v.1;
 TO: foo_bb1_end;
 
 FROM: foo_bb1_end;
-assume(v.1 == v.0);
+assume(v.1 == v.01);
 TO: foo_bb2;
 
 FROM: foo_bb1_end;
-assume(v.1 != v.0);
+assume(v.1 != v.01);
 TO: foo_bb3;
 
 FROM: foo_bb2;
-v2 := v.0 + 1;
-v3 := v.01 + 1;
+v2 := v.01 + 1;
+v3 := v.02 + 1;
 TO: foo_bb2_vx.;
 FROM: foo_bb2_vx.;
 assume(vx < v2);
@@ -48,9 +52,12 @@ vx. := v2;
 TO: foo_bb2_svx.;
 
 FROM: foo_bb2_svx.;
+var__temp_v.02 := v3;
+var__temp_v.01 := v2;
 var__temp_v.1 := vx.;
-var__temp_v.01 := v3;
-var__temp_v.0 := v2;
+var__temp_v.02 := v3;
+var__temp_v.01 := v2;
+var__temp_v.1 := vx.;
 TO: foo_bb1;
 
 FROM: foo_bb3;

@@ -1,0 +1,131 @@
+amir9===/job/input/input.c:7===@10,@19
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['    while (x3-- > 0) {', '    while (x2 > 0) {']
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Example for complexity analysis
+ * Contributed by Amir ben-Amram, june 2025
+ */
+ extern int nondet();
+
+void amir9(int x1, int x2, int x3)
+{
+    int x4 = 0;
+    int old_rank1, new_rank1 = x3;
+    while (x3-- > 0) {
+        old_rank1 = new_rank1;
+
+        x2 = x2+x4;
+        x4 = x3;
+        if (nondet()) {
+            x1 = x1+x3;
+        } else {
+            x2 = x2+x3;
+        }
+
+        new_rank1 = x3;
+
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(x3 > 0));
+    }
+    while (x2 > 0) {
+        x2--;
+    }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 32
+  → Lines after preprocessing: 24
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - loop guard contains increment/decrement
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+void amir9(int x1, int x2, int x3)
+{
+    int x4 = 0;
+    while (x3-- > 0) {
+        x2 = x2+x4;
+        x4 = x3;
+        if (nondet()) {
+            x1 = x1+x3;
+        } else {
+            x2 = x2+x3;
+        }
+    }
+    int old_rank1;
+    int new_rank1 = x2;
+    while (x2 > 0) {
+        old_rank1 = new_rank1;
+        x2--;
+        new_rank1 = x2;
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(x2 > 0));
+    }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 22
+  → Lines after preprocessing: 21
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - loop guard contains increment/decrement
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNSUPPORTED
+Runtime: 324144 milliseconds

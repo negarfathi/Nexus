@@ -1,0 +1,82 @@
+render_ht===/job/input/input.c:7===@8
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['{']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+
+/**
+ * Taken From cBench/office_ghostscript/gxht.c
+ **/
+
+void
+render_ht(int level, int old_level)
+// >>> Infill Define <<<
+{
+/*[...]*/
+
+sw:	switch ( level - old_level )
+	{
+	default:
+		if ( level > old_level )
+		{	//invert(0); invert(1); invert(2); invert(3);
+			old_level += 4;
+		}
+		else
+		{	//invert(-1); invert(-2); invert(-3); invert(-4);
+			old_level -= 4;
+		}
+		goto sw;
+	case 7: ;//invert(6);
+	case 6: ;//invert(5);
+	case 5: ;//invert(4);
+	case 4: ;//invert(3);
+	case 3: ;//invert(2);
+	case 2: ;//invert(1);
+	case 1: ;//invert(0);
+	case 0: break;
+	case -7: ;//invert(-7);
+	case -6: ;//invert(-6);
+	case -5: ;//invert(-5);
+	case -4: ;//invert(-4);
+	case -3: ;//invert(-3);
+	case -2: ;//invert(-2);
+	case -1: ;//invert(-1);
+	}
+/*[...]*/
+	return;// 0;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 46
+  → Lines after preprocessing: 37
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[ERROR] ❌ No while loop node found
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

@@ -1,0 +1,1652 @@
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        0
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        0
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    "l1_v2",
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        0
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        0
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    "l1_v2",
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 0, A <= 0),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 0),
+                                        Or(F <= 0, D <= 0),
+                                        Not(E <= 0)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2, 1, 1, 2, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 1, l1_v3 = 1]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 1,
+ l1_v3 = 1,
+ l1_v3_next = 0,
+ l1_v2_next = 0,
+ l1_v1 = 0,
+ l1_nd3 = 0]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 0, A <= 0),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 0),\n                                        Or(F <= 0, D <= 0),\n                                        Not(E <= 0)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2, 1, 1, 2, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"1","l1_v3":"1"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(0 < l1_v2, 0 < l1_v3),\n 0 < l1_v2,\n l1_v2 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"0","l1_v1":"0","l1_v1_next":"0","l1_v2":"1","l1_v2_next":"0","l1_v3":"1","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(0 < l1_v2, 0 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - (l1_v3_next + 1) < l1_v2 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    "l1_v2",
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    "l1_v2",
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 1, A <= 1),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 1),
+                                        Not(C <= 0),
+                                        Or(F <= 1, D <= 1),
+                                        Not(E <= 1)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(3, 2, 2, 3, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 2, l1_v3 = 2]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 2,
+ l1_v3 = 2,
+ l1_v3_next = 0,
+ l1_v2_next = 2,
+ l1_v1 = 0,
+ l1_nd3 = 2]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 1, A <= 1),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 1),\n                                        Not(C <= 0),\n                                        Or(F <= 1, D <= 1),\n                                        Not(E <= 1)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(3, 2, 2, 3, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"2","l1_v3":"2"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(1 < l1_v2, 1 < l1_v3),\n 0 < l1_v2,\n l1_v2 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"2","l1_v1":"0","l1_v1_next":"0","l1_v2":"2","l1_v2_next":"2","l1_v3":"2","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(1 < l1_v2, 1 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - (l1_v3_next + 1) < l1_v2 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 1, A <= 1),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 1),
+                                        Not(C <= 0),
+                                        Or(F <= 1, D <= 1),
+                                        Not(E <= 1)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(3, 2, 2, 3, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 2, l1_v3 = 2]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 2,
+ l1_v3 = 2,
+ l1_v3_next = 0,
+ l1_v2_next = 2,
+ l1_v1 = 0,
+ l1_nd3 = 2]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 1, A <= 1),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 1),\n                                        Not(C <= 0),\n                                        Or(F <= 1, D <= 1),\n                                        Not(E <= 1)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(3, 2, 2, 3, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"2","l1_v3":"2"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(1 < l1_v2, 1 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"2","l1_v1":"0","l1_v1_next":"0","l1_v2":"2","l1_v2_next":"2","l1_v3":"2","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(1 < l1_v2, 1 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        2
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        2
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        2
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        2
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 2, A <= 2),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 2),
+                                        Not(C <= 0),
+                                        Or(F <= 2, D <= 2),
+                                        Not(E <= 2)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2, 3, 3, 2, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 3, l1_v3 = 3]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 3,
+ l1_v3 = 3,
+ l1_v3_next = 0,
+ l1_v2_next = 3,
+ l1_v1 = 0,
+ l1_nd3 = 3]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 2, A <= 2),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 2),\n                                        Not(C <= 0),\n                                        Or(F <= 2, D <= 2),\n                                        Not(E <= 2)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2, 3, 3, 2, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"3","l1_v3":"3"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(2 < l1_v2, 2 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"3","l1_v1":"0","l1_v1_next":"0","l1_v2":"3","l1_v2_next":"3","l1_v3":"3","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(2 < l1_v2, 2 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        3
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        3
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        3
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        3
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 3, A <= 3),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 3),
+                                        Not(C <= 0),
+                                        Or(F <= 3, D <= 3),
+                                        Not(E <= 3)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2, 4, 4, 2, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 4, l1_v3 = 4]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 4,
+ l1_v3 = 4,
+ l1_v3_next = 0,
+ l1_v2_next = 4,
+ l1_v1 = 0,
+ l1_nd3 = 4]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 3, A <= 3),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 3),\n                                        Not(C <= 0),\n                                        Or(F <= 3, D <= 3),\n                                        Not(E <= 3)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2, 4, 4, 2, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"4","l1_v3":"4"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(3 < l1_v2, 3 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"4","l1_v1":"0","l1_v1_next":"0","l1_v2":"4","l1_v2_next":"4","l1_v3":"4","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(3 < l1_v2, 3 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        4
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        4
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        4
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        4
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 4, A <= 4),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 4),
+                                        Not(C <= 0),
+                                        Or(F <= 4, D <= 4),
+                                        Not(E <= 4)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2, 5, 5, 2, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 5, l1_v3 = 5]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 5,
+ l1_v3 = 5,
+ l1_v3_next = 0,
+ l1_v2_next = 5,
+ l1_v1 = 0,
+ l1_nd3 = 5]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 4, A <= 4),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 4),\n                                        Not(C <= 0),\n                                        Or(F <= 4, D <= 4),\n                                        Not(E <= 4)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2, 5, 5, 2, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"5","l1_v3":"5"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(4 < l1_v2, 4 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"5","l1_v1":"0","l1_v1_next":"0","l1_v2":"5","l1_v2_next":"5","l1_v3":"5","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(4 < l1_v2, 4 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        5
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        5
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        5
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        5
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 5, A <= 5),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 5),
+                                        Not(C <= 0),
+                                        Or(F <= 5, D <= 5),
+                                        Not(E <= 5)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2, 6, 6, 2, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 6, l1_v3 = 6]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 6,
+ l1_v3 = 6,
+ l1_v3_next = 0,
+ l1_v2_next = 6,
+ l1_v1 = 0,
+ l1_nd3 = 6]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 5, A <= 5),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 5),\n                                        Not(C <= 0),\n                                        Or(F <= 5, D <= 5),\n                                        Not(E <= 5)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2, 6, 6, 2, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"6","l1_v3":"6"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(5 < l1_v2, 5 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"6","l1_v1":"0","l1_v1_next":"0","l1_v2":"6","l1_v2_next":"6","l1_v3":"6","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(5 < l1_v2, 5 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        6
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        6
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        6
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        6
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 6, A <= 6),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 6),
+                                        Not(C <= 0),
+                                        Or(F <= 6, D <= 6),
+                                        Not(E <= 6)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2, 7, 7, 2, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 7, l1_v3 = 7]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 7,
+ l1_v3 = 7,
+ l1_v3_next = 0,
+ l1_v2_next = 7,
+ l1_v1 = 0,
+ l1_nd3 = 7]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 6, A <= 6),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 6),\n                                        Not(C <= 0),\n                                        Or(F <= 6, D <= 6),\n                                        Not(E <= 6)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2, 7, 7, 2, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"7","l1_v3":"7"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(6 < l1_v2, 6 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"7","l1_v1":"0","l1_v1_next":"0","l1_v2":"7","l1_v2_next":"7","l1_v3":"7","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(6 < l1_v2, 6 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        7
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        7
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        7
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        7
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 7, A <= 7),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 7),
+                                        Not(C <= 0),
+                                        Or(F <= 7, D <= 7),
+                                        Not(E <= 7)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2, 8, 8, 2, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 8, l1_v3 = 8]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 8,
+ l1_v3 = 8,
+ l1_v3_next = 0,
+ l1_v2_next = 8,
+ l1_v1 = 0,
+ l1_nd3 = 8]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 7, A <= 7),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 7),\n                                        Not(C <= 0),\n                                        Or(F <= 7, D <= 7),\n                                        Not(E <= 7)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2, 8, 8, 2, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"8","l1_v3":"8"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(7 < l1_v2, 7 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"8","l1_v1":"0","l1_v1_next":"0","l1_v2":"8","l1_v2_next":"8","l1_v3":"8","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(7 < l1_v2, 7 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        8
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        8
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        8
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        8
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 8, A <= 8),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 8),
+                                        Not(C <= 0),
+                                        Or(F <= 8, D <= 8),
+                                        Not(E <= 8)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2, 9, 9, 2, 0, 0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 9, l1_v3 = 9]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 9,
+ l1_v3 = 9,
+ l1_v3_next = 0,
+ l1_v2_next = 9,
+ l1_v1 = 0,
+ l1_nd3 = 9]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 8, A <= 8),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 8),\n                                        Not(C <= 0),\n                                        Or(F <= 8, D <= 8),\n                                        Not(E <= 8)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2, 9, 9, 2, 0, 0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"9","l1_v3":"9"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(8 < l1_v2, 8 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"9","l1_v1":"0","l1_v1_next":"0","l1_v2":"9","l1_v2_next":"9","l1_v3":"9","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(8 < l1_v2, 8 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        9
+      ],
+      "op": ">"
+    },
+    {
+      "args": [
+        "l1_v3",
+        9
+      ],
+      "op": ">"
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v2",
+        1
+      ],
+      "op": "-"
+    },
+    {
+      "args": [
+        "l1_v3",
+        1
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": ">",
+      "args": [
+        "l1_v2",
+        9
+      ]
+    },
+    {
+      "op": ">",
+      "args": [
+        "l1_v3",
+        9
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l1_v2",
+        1
+      ]
+    },
+    {
+      "op": "+",
+      "args": [
+        "l1_v3",
+        1
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(Or(B <= 9, A <= 9),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        Not(C <= 9),
+                                        Not(C <= 0),
+                                        Or(F <= 9, D <= 9),
+                                        Not(E <= 9)),
+                                     query!9))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(Not(B <=
+                                        0),
+                                        Not(C <= 0)),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        C,
+                                        A,
+                                        D,
+                                        0)))),
+                       l1_iteration_steps(2,
+                                        10,
+                                        10,
+                                        2,
+                                        0,
+                                        0)),
+             query!9),
+   asserted(Implies(query!9, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v2 = 10, l1_v3 = 10]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v1_next = 0,
+ l1_v2 = 10,
+ l1_v3 = 10,
+ l1_v3_next = 0,
+ l1_v2_next = 10,
+ l1_v1 = 0,
+ l1_nd3 = 10]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(Or(B <= 9, A <= 9),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        Not(C <= 9),\n                                        Not(C <= 0),\n                                        Or(F <= 9, D <= 9),\n                                        Not(E <= 9)),\n                                     query!9))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(Not(B <=\n                                        0),\n                                        Not(C <= 0)),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        C,\n                                        A,\n                                        D,\n                                        0)))),\n                       l1_iteration_steps(2,\n                                        10,\n                                        10,\n                                        2,\n                                        0,\n                                        0)),\n             query!9),\n   asserted(Implies(query!9, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v2":"10","l1_v3":"10"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(9 < l1_v2, 9 < l1_v3),\n 0 < l1_v2,\n l1_v2 - 1 - (l1_v3 + 1) < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_nd3":"10","l1_v1":"0","l1_v1_next":"0","l1_v2":"10","l1_v2_next":"10","l1_v3":"10","l1_v3_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(9 < l1_v2, 9 < l1_v3),\n 0 < l1_v2,\n Or(And(And(0 < l1_v2, 0 < l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_nd3,\n        0 == l1_v3_next),\n    And(And(0 < l1_v2, 0 >= l1_v3),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 - 1,\n        l1_v3_next == l1_v3 - 1)),\n Not(l1_v2_next - 1 - (l1_v3_next + 1) <\n     l1_v2 - 1 - (l1_v3 + 1))]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}

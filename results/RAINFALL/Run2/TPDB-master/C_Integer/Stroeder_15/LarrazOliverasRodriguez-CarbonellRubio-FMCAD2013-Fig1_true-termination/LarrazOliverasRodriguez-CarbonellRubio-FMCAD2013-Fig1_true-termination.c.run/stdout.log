@@ -1,0 +1,145 @@
+main===/job/input/input.c:14===24,@22
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['\t\t    while (y < z) {', '\t    while (y >= 1) {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Program from Fig.1 of
+ * 2013FMCAD - Larraz,Oliveras,Rodriguez-Carbonell,Rubio - Proving Termination of Imperative Programs Using Max-SMT
+ *
+ * Date: 12.12.2013
+ * Author: heizmann@informatik.uni-freiburg.de
+ *
+ */
+
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int x, y, z;
+	x = __VERIFIER_nondet_int();
+	y = __VERIFIER_nondet_int();
+	z = __VERIFIER_nondet_int();
+	// continue only for values where there won't be any overflow or underflow
+	// on systems where sizeof(int)=4 holds.
+	if (x <= 10000 && x >= -10000 && y <= 10000 && z <= 10000) {
+	    while (y >= 1) {
+		    x = x - 1;
+// >>> Infill Define <<<
+		    while (y < z) {
+// >>> Infill Update Begin <<<
+
+			    x = x + 1;
+			    z = z - 1;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+		    }
+	    	y = x + y;
+    	}
+	}
+	return 0;
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 38
+  → Lines after preprocessing: 23
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Program from Fig.1 of
+ * 2013FMCAD - Larraz,Oliveras,Rodriguez-Carbonell,Rubio - Proving Termination of Imperative Programs Using Max-SMT
+ *
+ * Date: 12.12.2013
+ * Author: heizmann@informatik.uni-freiburg.de
+ *
+ */
+
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int x, y, z;
+    x = __VERIFIER_nondet_int();
+    y = __VERIFIER_nondet_int();
+    z = __VERIFIER_nondet_int();
+    // continue only for values where there won't be any overflow or underflow
+    // on systems where sizeof(int)=4 holds.
+    if (x <= 10000 && x >= -10000 && y <= 10000 && z <= 10000) {
+        while (y >= 1) {
+            x = x - 1;
+            while (y < z) {
+                x = x + 1;
+                z = z - 1;
+            }
+            y = x + y;
+        }
+    }
+    return 0;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 33
+  → Lines after preprocessing: 20
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

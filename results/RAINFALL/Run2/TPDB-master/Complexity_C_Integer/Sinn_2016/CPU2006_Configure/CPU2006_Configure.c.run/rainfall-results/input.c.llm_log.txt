@@ -1,0 +1,1019 @@
+================================================================================
+TIMESTAMP: Mon Dec 14 12:49:05 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	h264ref/src/configfile.c 	Configure
+
+int random();
+
+//O(n)
+void Configure(int ac)
+{
+    //char *content;
+    int CLcount, ContentLen, NumberParams;
+    /*char *filename = "encoder.cfg";
+    memset(&configinput, 0, sizeof(InputParameters));
+    printf("Setting Default Parameters...\n");
+    InitEncoderParams();*/
+    CLcount = 1;
+    /*if (ac == 2) {
+	if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}
+    }*/
+    if (ac >= 3) {
+	if (random()) { //0 == strncmp(av[1], "-d", 2)
+	    //filename = av[2];
+	    CLcount = 3;
+	}
+	/*if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+    }
+    /*printf("Parsing Configfile %s", filename);
+    content = GetConfigFileContent(filename);
+    if (((void *) 0) == content)
+	error(errortext, 300);
+    ParseContent(content, strlen(content));
+    printf("\n");
+    free(content);*/
+    while (CLcount < ac) {
+	/*if (0 == strncmp(av[CLcount], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+	if (random()) { //0 == strncmp(av[CLcount], "-f", 2)
+	    /*content = GetConfigFileContent(av[CLcount + 1]);
+	    if (((void *) 0) == content)
+		error(errortext, 300);
+	    printf("Parsing Configfile %s", av[CLcount + 1]);
+	    ParseContent(content, strlen(content));
+	    printf("\n");
+	    free(content);*/
+	    CLcount += 2;
+	} else {
+	    if (random()) { //0 == strncmp(av[CLcount], "-p", 2)
+		CLcount++;
+		//ContentLen = 0;
+		NumberParams = CLcount;
+// >>> Infill Define <<<
+		while (NumberParams < ac && random()) //av[NumberParams][0] != '-')
+// >>> Infill Update Begin <<<
+
+		    NumberParams++; //ContentLen += strlen(av[NumberParams++]);
+		//ContentLen += 1000;
+		/*if ((content = malloc(ContentLen)) == ((void *) 0))
+		    no_mem_exit("Configure: content");;
+		content[0] = '\0';*/
+		while (CLcount < NumberParams) {
+		    /*char *source = &av[CLcount][0];
+		    char *destin = &content[strlen(content)];
+		    while (*source != '\0') {
+			if (*source == '=') {
+			    *destin++ = ' ';
+			    *destin++ = '=';
+			    *destin++ = ' ';
+			} else
+			    *destin++ = *source;
+			source++;
+		    }
+		    *destin = '\0';*/
+		    CLcount++;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+		}
+		/*printf("Parsing command line string '%s'", content);
+		ParseContent(content, strlen(content));
+		free(content);
+		printf("\n");*/
+	    } else {
+		/*snprintf(errortext, 300, "Error in command line, ac %d, around string '%s', missing -f or -p parameters?", CLcount, av[CLcount]);
+		error(errortext, 300);*/
+		return; //added
+	    }
+	}
+    }
+/*    printf("\n");
+    PatchInp();
+    if (input->DisplayEncParams)
+	DisplayEncoderParams();*/
+}
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006 h264ref/src/configfile.c  Configure
+
+int random();
+
+//O(n)
+void Configure(int ac)
+{
+    //char *content;
+    int CLcount, ContentLen, NumberParams;
+    /*char *filename = "encoder.cfg";
+    memset(&configinput, 0, sizeof(InputParameters));
+    printf("Setting Default Parameters...\n");
+    InitEncoderParams();*/
+    CLcount = 1;
+    /*if (ac == 2) {
+    if (0 == strncmp(av[1], "-h", 2)) {
+        JMHelpExit();
+    }
+    }*/
+    if (ac >= 3) {
+    if (random()) { //0 == strncmp(av[1], "-d", 2)
+        //filename = av[2];
+        CLcount = 3;
+    }
+    /*if (0 == strncmp(av[1], "-h", 2)) {
+        JMHelpExit();
+    }*/
+    }
+    /*printf("Parsing Configfile %s", filename);
+    content = GetConfigFileContent(filename);
+    if (((void *) 0) == content)
+    error(errortext, 300);
+    ParseContent(content, strlen(content));
+    printf("\n");
+    free(content);*/
+    while (CLcount < ac) {
+    /*if (0 == strncmp(av[CLcount], "-h", 2)) {
+        JMHelpExit();
+    }*/
+    if (random()) { //0 == strncmp(av[CLcount], "-f", 2)
+        /*content = GetConfigFileContent(av[CLcount + 1]);
+        if (((void *) 0) == content)
+            no_mem_exit("Configure: content");;
+        printf("Parsing Configfile %s", av[CLcount + 1]);
+        ParseContent(content, strlen(content));
+        printf("\n");
+        free(content);*/
+        CLcount += 2;
+    } else {
+        if (random()) { //0 == strncmp(av[CLcount], "-p", 2)
+            CLcount++;
+            //ContentLen = 0;
+            NumberParams = CLcount;
+            // >>> Infill Define <<<
+            static int old_rank1, new_rank1;
+            // >>> Infill Update Begin <<<
+            new_rank1 = ac - CLcount;
+            old_rank1 = new_rank1;
+            // >>> Infill Update End <<<
+            new_rank1 = ac - CLcount;
+            // >>> Infill Assert <<<
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(CLcount < ac));
+            while (NumberParams < ac && random()) //av[NumberParams][0] != '-')
+            // >>> Infill Update Begin <<<
+                NumberParams++; //ContentLen += strlen(av[NumberParams++]);
+            //ContentLen += 1000;
+            /*if ((content = malloc(ContentLen)) == ((void *) 0))
+                no_mem_exit("Configure: content");;
+            content[0] = '\0';*/
+            while (CLcount < NumberParams) {
+                /*char *source = &av[CLcount][0];
+                char *destin = &content[strlen(content)];
+                while (*source != '\0') {
+                    if (*source == '=') {
+                        *destin++ = ' ';
+                        *destin++ = '=';
+                        *destin++ = ' ';
+                    } else
+                        *destin++ = *source;
+                    source++;
+                }
+                *destin = '\0';*/
+                CLcount++;
+            // >>> Infill Update End <<<
+            // >>> Infill Assert <<<
+            }
+            /*printf("Parsing command line string '%s'", content);
+            ParseContent(content, strlen(content));
+            free(content);
+            printf("\n");*/
+        } else {
+            /*snprintf(errortext, 300, "Error in command line, ac %d, around string '%s', missing -f or -p parameters?", CLcount, av[CLcount]);
+            error(errortext, 300);*/
+            return; //added
+        }
+    }
+    }
+    /*printf("\n");
+    PatchInp();
+    if (input->DisplayEncParams)
+    DisplayEncoderParams();*/
+}================================================================================
+
+================================================================================
+TIMESTAMP: Mon Dec 14 12:49:24 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	h264ref/src/configfile.c 	Configure
+
+int random();
+
+//O(n)
+void Configure(int ac)
+{
+    //char *content;
+    int CLcount, ContentLen, NumberParams;
+    /*char *filename = "encoder.cfg";
+    memset(&configinput, 0, sizeof(InputParameters));
+    printf("Setting Default Parameters...\n");
+    InitEncoderParams();*/
+    CLcount = 1;
+    /*if (ac == 2) {
+	if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}
+    }*/
+    if (ac >= 3) {
+	if (random()) { //0 == strncmp(av[1], "-d", 2)
+	    //filename = av[2];
+	    CLcount = 3;
+	}
+	/*if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+    }
+    /*printf("Parsing Configfile %s", filename);
+    content = GetConfigFileContent(filename);
+    if (((void *) 0) == content)
+	error(errortext, 300);
+    ParseContent(content, strlen(content));
+    printf("\n");
+    free(content);*/
+    while (CLcount < ac) {
+	/*if (0 == strncmp(av[CLcount], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+	if (random()) { //0 == strncmp(av[CLcount], "-f", 2)
+	    /*content = GetConfigFileContent(av[CLcount + 1]);
+	    if (((void *) 0) == content)
+		error(errortext, 300);
+	    printf("Parsing Configfile %s", av[CLcount + 1]);
+	    ParseContent(content, strlen(content));
+	    printf("\n");
+	    free(content);*/
+	    CLcount += 2;
+	} else {
+	    if (random()) { //0 == strncmp(av[CLcount], "-p", 2)
+		CLcount++;
+		//ContentLen = 0;
+		NumberParams = CLcount;
+		while (NumberParams < ac && random()) //av[NumberParams][0] != '-')
+		    NumberParams++; //ContentLen += strlen(av[NumberParams++]);
+		//ContentLen += 1000;
+		/*if ((content = malloc(ContentLen)) == ((void *) 0))
+		    no_mem_exit("Configure: content");;
+		content[0] = '\0';*/
+// >>> Infill Define <<<
+		while (CLcount < NumberParams) {
+// >>> Infill Update Begin <<<
+
+		    /*char *source = &av[CLcount][0];
+		    char *destin = &content[strlen(content)];
+		    while (*source != '\0') {
+			if (*source == '=') {
+			    *destin++ = ' ';
+			    *destin++ = '=';
+			    *destin++ = ' ';
+			} else
+			    *destin++ = *source;
+			source++;
+		    }
+		    *destin = '\0';*/
+		    CLcount++;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+		}
+		/*printf("Parsing command line string '%s'", content);
+		ParseContent(content, strlen(content));
+		free(content);
+		printf("\n");*/
+	    } else {
+		/*snprintf(errortext, 300, "Error in command line, ac %d, around string '%s', missing -f or -p parameters?", CLcount, av[CLcount]);
+		error(errortext, 300);*/
+		return; //added
+	    }
+	}
+    }
+/*    printf("\n");
+    PatchInp();
+    if (input->DisplayEncParams)
+	DisplayEncoderParams();*/
+}
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	h264ref/src/configfile.c 	Configure
+
+int random();
+
+//O(n)
+void Configure(int ac)
+{
+    //char *content;
+    int CLcount, ContentLen, NumberParams;
+    /*char *filename = "encoder.cfg";
+    memset(&configinput, 0, sizeof(InputParameters));
+    printf("Setting Default Parameters...\n");
+    InitEncoderParams();*/
+    CLcount = 1;
+    /*if (ac == 2) {
+	if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}
+    }*/
+    if (ac >= 3) {
+	if (random()) { //0 == strncmp(av[1], "-d", 2)
+	    //filename = av[2];
+	    CLcount = 3;
+	}
+	/*if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+    }
+    /*printf("Parsing Configfile %s", filename);
+    content = GetConfigFileContent(filename);
+    if (((void *) 0) == content)
+	error(errortext, 300);
+    ParseContent(content, strlen(content));
+    printf("\n");
+    free(content);*/
+    while (CLcount < ac) {
+	/*if (0 == strncmp(av[CLcount], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+	if (random()) { //0 == strncmp(av[CLcount], "-f", 2)
+	    /*content = GetConfigFileContent(av[CLcount + 1]);
+	    if (((void *) 0) == content)
+		error(errortext, 300);
+	    printf("Parsing Configfile %s", av[CLcount + 1]);
+	    ParseContent(content, strlen(content));
+	    printf("\n");
+	    free(content);*/
+	    CLcount += 2;
+	} else {
+	    if (random()) { //0 == strncmp(av[CLcount], "-p", 2)
+		CLcount++;
+		//ContentLen = 0;
+		NumberParams = CLcount;
+		while (NumberParams < ac && random()) //av[NumberParams][0] != '-')
+		    NumberParams++; //ContentLen += strlen(av[NumberParams++]);
+		//ContentLen += 1000;
+		/*if ((content = malloc(ContentLen)) == ((void *) 0))
+		    no_mem_exit("Configure: content");;
+		content[0] = '\0';*/
+		// >>> Infill Define <<<
+		int old_rank1, new_rank1;
+		new_rank1 = NumberParams - CLcount;
+		while (CLcount < NumberParams) {
+		// >>> Infill Update Begin <<<
+		    old_rank1 = new_rank1;
+		// >>> Infill Update End <<<
+		    /*char *source = &av[CLcount][0];
+		    char *destin = &content[strlen(content)];
+		    while (*source != '\0') {
+			if (*source == '=') {
+			    *destin++ = ' ';
+			    *destin++ = '=';
+			    *destin++ = ' ';
+			} else
+			    *destin++ = *source;
+			source++;
+		    }
+		    *destin = '\0';*/
+		    CLcount++;
+		    new_rank1 = NumberParams - CLcount;
+		// >>> Infill Assert <<<
+		    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+		    //@ assert(new_rank1 >= 0 || !(CLcount < NumberParams));
+		}
+		/*printf("Parsing command line string '%s'", content);
+		ParseContent(content, strlen(content));
+		free(content);
+		printf("\n");*/
+	    } else {
+		/*snprintf(errortext, 300, "Error in command line, ac %d, around string '%s', missing -f or -p parameters?", CLcount, av[CLcount]);
+		error(errortext, 300);*/
+		return; //added
+	    }
+	}
+    }
+/*    printf("\n");
+    PatchInp();
+    if (input->DisplayEncParams)
+	DisplayEncoderParams();*/
+}================================================================================
+
+================================================================================
+TIMESTAMP: Mon Dec 14 12:49:39 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	h264ref/src/configfile.c 	Configure
+
+int random();
+
+//O(n)
+void Configure(int ac)
+{
+    //char *content;
+    int CLcount, ContentLen, NumberParams;
+    /*char *filename = "encoder.cfg";
+    memset(&configinput, 0, sizeof(InputParameters));
+    printf("Setting Default Parameters...\n");
+    InitEncoderParams();*/
+    CLcount = 1;
+    /*if (ac == 2) {
+	if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}
+    }*/
+    if (ac >= 3) {
+	if (random()) { //0 == strncmp(av[1], "-d", 2)
+	    //filename = av[2];
+	    CLcount = 3;
+	}
+	/*if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+    }
+    /*printf("Parsing Configfile %s", filename);
+    content = GetConfigFileContent(filename);
+    if (((void *) 0) == content)
+	error(errortext, 300);
+    ParseContent(content, strlen(content));
+    printf("\n");
+    free(content);*/
+// >>> Infill Define <<<
+    while (CLcount < ac) {
+// >>> Infill Update Begin <<<
+
+	/*if (0 == strncmp(av[CLcount], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+	if (random()) { //0 == strncmp(av[CLcount], "-f", 2)
+	    /*content = GetConfigFileContent(av[CLcount + 1]);
+	    if (((void *) 0) == content)
+		error(errortext, 300);
+	    printf("Parsing Configfile %s", av[CLcount + 1]);
+	    ParseContent(content, strlen(content));
+	    printf("\n");
+	    free(content);*/
+	    CLcount += 2;
+	} else {
+	    if (random()) { //0 == strncmp(av[CLcount], "-p", 2)
+		CLcount++;
+		//ContentLen = 0;
+		NumberParams = CLcount;
+		while (NumberParams < ac && random()) //av[NumberParams][0] != '-')
+		    NumberParams++; //ContentLen += strlen(av[NumberParams++]);
+		//ContentLen += 1000;
+		/*if ((content = malloc(ContentLen)) == ((void *) 0))
+		    no_mem_exit("Configure: content");;
+		content[0] = '\0';*/
+		while (CLcount < NumberParams) {
+		    /*char *source = &av[CLcount][0];
+		    char *destin = &content[strlen(content)];
+		    while (*source != '\0') {
+			if (*source == '=') {
+			    *destin++ = ' ';
+			    *destin++ = '=';
+			    *destin++ = ' ';
+			} else
+			    *destin++ = *source;
+			source++;
+		    }
+		    *destin = '\0';*/
+		    CLcount++;
+		}
+		/*printf("Parsing command line string '%s'", content);
+		ParseContent(content, strlen(content));
+		free(content);
+		printf("\n");*/
+	    } else {
+		/*snprintf(errortext, 300, "Error in command line, ac %d, around string '%s', missing -f or -p parameters?", CLcount, av[CLcount]);
+		error(errortext, 300);*/
+		return; //added
+	    }
+	}
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+    }
+/*    printf("\n");
+    PatchInp();
+    if (input->DisplayEncParams)
+	DisplayEncoderParams();*/
+}
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	h264ref/src/configfile.c 	Configure
+
+int random();
+
+//O(n)
+void Configure(int ac)
+{
+    //char *content;
+    int CLcount, ContentLen, NumberParams;
+    /*char *filename = "encoder.cfg";
+    memset(&configinput, 0, sizeof(InputParameters));
+    printf("Setting Default Parameters...\n");
+    InitEncoderParams();*/
+    CLcount = 1;
+    /*if (ac == 2) {
+	if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}
+    }*/
+    if (ac >= 3) {
+	if (random()) { //0 == strncmp(av[1], "-d", 2)
+	    //filename = av[2];
+	    CLcount = 3;
+	}
+	/*if (0 == strncmp(av[1], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+    }
+    /*printf("Parsing Configfile %s", filename);
+    content = GetConfigFileContent(filename);
+    if (((void *) 0) == content)
+	error(errortext, 300);
+    ParseContent(content, strlen(content));
+    printf("\n");
+    free(content);*/
+// >>> Infill Define <<<
+    int old_rank1;
+    int new_rank1 = ac - CLcount;
+// >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+// >>> Infill Update End <<<
+    while (CLcount < ac) {
+        /*if (0 == strncmp(av[CLcount], "-h", 2)) {
+	    JMHelpExit();
+	}*/
+	if (random()) { //0 == strncmp(av[CLcount], "-f", 2)
+	    /*content = GetConfigFileContent(av[CLcount + 1]);
+	    if (((void *) 0) == content)
+		error(errortext, 300);
+	    printf("Parsing Configfile %s", av[CLcount + 1]);
+	    ParseContent(content, strlen(content));
+	    printf("\n");
+	    free(content);*/
+	    CLcount += 2;
+	} else {
+	    if (random()) { //0 == strncmp(av[CLcount], "-p", 2)
+		CLcount++;
+		//ContentLen = 0;
+		NumberParams = CLcount;
+		while (NumberParams < ac && random()) //av[NumberParams][0] != '-')
+		    NumberParams++; //ContentLen += strlen(av[NumberParams++]);
+		//ContentLen += 1000;
+		/*if ((content = malloc(ContentLen)) == ((void *) 0))
+		    no_mem_exit("Configure: content");;
+		content[0] = '\0';*/
+		while (CLcount < NumberParams) {
+		    /*char *source = &av[CLcount][0];
+		    char *destin = &content[strlen(content)];
+		    while (*source != '\0') {
+			if (*source == '=') {
+			    *destin++ = ' ';
+			    *destin++ = '=';
+			    *destin++ = ' ';
+			} else
+			    *destin++ = *source;
+			source++;
+		    }
+		    *destin = '\0';*/
+		    CLcount++;
+		}
+		/*printf("Parsing command line string '%s'", content);
+		ParseContent(content, strlen(content));
+		free(content);
+		printf("\n");*/
+	    } else {
+		/*snprintf(errortext, 300, "Error in command line, ac %d, around string '%s', missing -f or -p parameters?", CLcount, av[CLcount]);
+		error(errortext, 300);*/
+		return; //added
+	    }
+	}
+// >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+// >>> Infill Update End <<<
+    new_rank1 = ac - CLcount;
+// >>> Infill Assert <<<
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(CLcount < ac));
+    }
+// >>> Infill Assert <<<
+    //@ assert(new_rank1 >= 0 || !(CLcount < ac));
+/*    printf("\n");
+    PatchInp();
+    if (input->DisplayEncParams)
+	DisplayEncoderParams();*/
+}================================================================================
+

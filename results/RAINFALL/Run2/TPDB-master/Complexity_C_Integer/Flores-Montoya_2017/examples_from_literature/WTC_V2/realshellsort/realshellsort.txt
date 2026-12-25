@@ -1,0 +1,229 @@
+realshellsort===/job/input/input.c:4===15,11,@9
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['      while ((j >= increment) && (nondet() > temp))', '    for (i=0; i < array_size; i++)', '  while (increment > 0)']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+//realshellsort (avec -delay 3)
+void realshellsort(int array_size)//,int numbers[])
+{
+  int i, j, increment, temp;
+
+  increment = array_size / 2;
+  while (increment > 0)
+  {
+    for (i=0; i < array_size; i++)
+    {
+      j = i;
+      temp = nondet();//numbers[i];
+      // >>> Infill Define <<<
+      int old_rank1, new_rank1;
+      // >>> Infill Update Begin <<<
+      old_rank1 = new_rank1;
+      // >>> Infill Update End <<<
+      new_rank1 = j;
+      // >>> Infill Assert <<<
+      //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+      //@ assert(new_rank1 >= 0 || !(j >= increment));
+      while ((j >= increment) && (nondet() > temp))
+      {
+        ;//numbers[j] = numbers[j - increment];
+        j = j - increment;
+        // >>> Infill Update Begin <<<
+        old_rank1 = new_rank1;
+        // >>> Infill Update End <<<
+        new_rank1 = j;
+        // >>> Infill Assert <<<
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(j >= increment));
+      }
+      ;//numbers[j] = temp;
+    }
+
+    increment = increment/2;
+  }
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 43
+  → Lines after preprocessing: 36
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (2 errors)
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+//realshellsort (avec -delay 3)
+void realshellsort(int array_size)//,int numbers[])
+{
+  int i, j, increment, temp;
+
+  increment = array_size / 2;
+  while (increment > 0)
+  {
+    // >>> Infill Define <<<
+    int old_rank1, old_rank2, old_rank3;
+    int new_rank1 = increment;
+    int new_rank2 = array_size; // at start i=0
+    int new_rank3 = array_size; // placeholder
+    // >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+    old_rank2 = new_rank2;
+    old_rank3 = new_rank3;
+    // >>> Infill Update End <<<
+    for (i=0; i < array_size; i++)
+    {
+      j = i;
+      temp = nondet();//numbers[i];
+      while ((j >= increment) && (nondet() > temp))
+      {
+        ;//numbers[j] = numbers[j - increment];
+        j = j - increment;
+      }
+      ;//numbers[j] = temp;
+      // >>> Infill Update End <<<
+      new_rank3 = j;
+      new_rank2 = array_size - i;
+      new_rank1 = increment;
+      // >>> Infill Assert <<<
+      //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2) || (old_rank1 == new_rank1 && old_rank2 == new_rank2 && old_rank3 > new_rank3)) && old_rank1 >= 0 && old_rank2 >= 0 && old_rank3 >= 0);
+      //@ assert((new_rank1 >= 0 && new_rank2 >= 0 && new_rank3 >= 0) || !(i < array_size));
+      //@ assert(new_rank3 >= 0 || !(j >= increment && nondet() > temp));
+    }
+
+    increment = increment/2;
+  }
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 45
+  → Lines after preprocessing: 39
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (2 errors)
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void realshellsort(int array_size)
+{
+  int i, j, increment, temp;
+
+  increment = array_size / 2;
+  int old_rank1, new_rank1 = increment;
+  while (increment > 0)
+  {
+    old_rank1 = new_rank1;
+    for (i = 0; i < array_size; i++)
+    {
+      j = i;
+      temp = nondet(); // numbers[i];
+      while ((j >= increment) && (nondet() > temp))
+      {
+        ; // numbers[j] = numbers[j - increment];
+        j = j - increment;
+      }
+      ; // numbers[j] = temp;
+    }
+
+    increment = increment / 2;
+    new_rank1 = increment;
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(increment > 0));
+  }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 31
+  → Lines after preprocessing: 28
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (2 errors)
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNSUPPORTED
+Runtime: 599975 milliseconds

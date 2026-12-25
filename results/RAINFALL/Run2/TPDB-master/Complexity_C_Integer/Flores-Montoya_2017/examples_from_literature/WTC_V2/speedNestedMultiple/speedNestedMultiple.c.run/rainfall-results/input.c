@@ -1,0 +1,22 @@
+#include <stdlib.h>
+
+int nondet();
+
+int speedNestedMultiple(int x,int n,int y,int m)
+{
+int old_rank1, old_rank2;
+int new_rank1 = n - x;
+int new_rank2 = (y < m) ? (m - y) : 0;
+  while (x<n)
+    {
+      old_rank1 = new_rank1;
+      old_rank2 = new_rank2;
+      while (y<m && nondet()>0) y++ ; 
+      x++;
+      new_rank1 = n - x;
+      new_rank2 = (y < m) ? (m - y) : 0;
+      //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0 && old_rank2 >= 0);
+      //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(x < n));
+    };
+  return 0;
+}

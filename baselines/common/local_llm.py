@@ -14,7 +14,7 @@ def request_model(payload=None):
         temp = request.with_suffix('.tmp')
         temp.write_text(json.dumps(payload))
         temp.replace(request)
-        deadline = time.monotonic() + 580
+        deadline = time.monotonic() + float(os.getenv('NEXUS_LLM_RELAY_TIMEOUT', '580'))
         while time.monotonic() < deadline:
             if response.is_file():
                 result = json.loads(response.read_text())

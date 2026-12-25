@@ -1,0 +1,94 @@
+noiseTickSize===/job/input/input.c:3===@15
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['    do {']
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void noiseTickSize(int DELTAS)
+{
+    int i;
+    int j;
+
+    /*unsigned deltas[DELTAS];
+    unsigned t;
+    struct timeval tv_base, tv_old, tv_new;*/
+
+    i = j = 0;
+    //gettimeofday(&tv_base, 0);
+    //tv_old = tv_base;
+// >>> Infill Define <<<
+    int old_rank1, old_rank2;
+    int new_rank1 = DELTAS - i;
+    int new_rank2 = 10000 - j;
+// >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+    old_rank2 = new_rank2;
+// >>> Infill Update End <<<
+    new_rank1 = DELTAS - i;
+    new_rank2 = 10000 - j;
+
+// >>> Infill Assert <<<
+    //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0 && old_rank2 >= 0);
+    //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(i < DELTAS));
+
+    do {
+        //gettimeofday(&tv_new, 0);
+        if (nondet()) { //tv_new.tv_usec > tv_old.tv_usec + 2
+            i++;
+            //tv_base = tv_new;
+            j = 0;
+        }
+
+        //tv_old = tv_new;
+
+        /*
+         * If we are forever getting <= 2 us, then just assume
+        // >>> Infill Update Begin <<<
+    
+            * it's 2 us.
+         */
+        if (j++ > 10000)
+            return;// 2;
+        // >>> Infill Update End <<<
+        // >>> Infill Assert <<<
+    } while (i < DELTAS);
+
+    //t = deltas[DELTAS / 2];	/* Median */
+
+    //return t;
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 57
+  → Lines after preprocessing: 33
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[ERROR] ❌ No while loop node found
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

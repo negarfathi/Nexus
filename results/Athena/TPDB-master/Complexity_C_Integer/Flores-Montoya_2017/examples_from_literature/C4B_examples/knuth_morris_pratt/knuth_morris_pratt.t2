@@ -1,24 +1,29 @@
 ///*** 1_knuth_morris_pratt ***///
 START: knuth_morris_pratt_bb0;
+ERROR: assert_error;
 
 FROM: knuth_morris_pratt_bb0;
+var__temp_vi.0 := 0;
 var__temp_vj.0 := 0;
 var__temp_vi.0 := 0;
+var__temp_vj.0 := 0;
 TO: knuth_morris_pratt_bb1;
 
 FROM: knuth_morris_pratt_bb1;
-vj.0 := var__temp_vj.0;
 vi.0 := var__temp_vi.0;
+vj.0 := var__temp_vj.0;
 var__temp_vj.1 := vj.0;
 var__temp_v.0 := vi.0;
 TO: knuth_morris_pratt_bb1_end;
 
 FROM: knuth_morris_pratt_bb1_end;
 assume(vi.0 < vn);
+var__temp_vj.1 := vj.0;
 TO: knuth_morris_pratt_bb2;
 
 FROM: knuth_morris_pratt_bb1_end;
 assume(vi.0 >= vn);
+var__temp_v.0 := vi.0;
 TO: knuth_morris_pratt_bb6;
 
 FROM: knuth_morris_pratt_bb2;
@@ -31,7 +36,7 @@ TO: knuth_morris_pratt_bb3;
 
 FROM: knuth_morris_pratt_bb2_end;
 assume(vj.1 < 0);
-TO: knuth_morris_pratt_.critedge;
+TO: knuth_morris_pratt_critedge;
 
 FROM: knuth_morris_pratt_bb3;
 v2 := nondet();
@@ -43,7 +48,7 @@ TO: knuth_morris_pratt_bb4;
 
 FROM: knuth_morris_pratt_bb3_end;
 assume(v2 <= 0);
-TO: knuth_morris_pratt_.critedge;
+TO: knuth_morris_pratt_critedge;
 
 FROM: knuth_morris_pratt_bb4;
 v4 := nondet();
@@ -52,6 +57,7 @@ TO: knuth_morris_pratt_bb4_end;
 
 FROM: knuth_morris_pratt_bb4_end;
 assume((v4 <= 0) || (v4 > 0));
+var__temp_v.0 := 0;
 TO: knuth_morris_pratt_bb6;
 
 FROM: knuth_morris_pratt_bb4_end;
@@ -61,22 +67,26 @@ TO: knuth_morris_pratt_bb5;
 FROM: knuth_morris_pratt_bb5;
 v7 := vj.1 - v4;
 var__temp_vj.1 := v7;
+var__temp_vj.1 := v7;
 TO: knuth_morris_pratt_bb2;
 
-FROM: knuth_morris_pratt_.critedge;
+FROM: knuth_morris_pratt_critedge;
 v8 := vi.0 + 1;
 v9 := vj.1 + 1;
-var__temp_vj.0 := v9;
 var__temp_vi.0 := v8;
+var__temp_vj.0 := v9;
 var__temp_v.0 := v8;
-TO: knuth_morris_pratt_.critedge_end;
+TO: knuth_morris_pratt_critedge_end;
 
-FROM: knuth_morris_pratt_.critedge_end;
+FROM: knuth_morris_pratt_critedge_end;
 assume(v9 == vm);
+var__temp_v.0 := v8;
 TO: knuth_morris_pratt_bb6;
 
-FROM: knuth_morris_pratt_.critedge_end;
+FROM: knuth_morris_pratt_critedge_end;
 assume(v9 != vm);
+var__temp_vi.0 := v8;
+var__temp_vj.0 := v9;
 TO: knuth_morris_pratt_bb1;
 
 FROM: knuth_morris_pratt_bb6;

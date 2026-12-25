@@ -1,7 +1,10 @@
 ///*** 1_foo ***///
 START: foo_bb0;
+ERROR: assert_error;
 
 FROM: foo_bb0;
+var__temp_v.01 := vq;
+var__temp_v.0 := vp;
 var__temp_v.01 := vq;
 var__temp_v.0 := vp;
 TO: foo_bb1;
@@ -17,7 +20,7 @@ TO: foo_bb2;
 
 FROM: foo_bb1_end;
 assume(((v.01 <= 0) || (v.0 <= 0)) || (v.0 == v.01));
-TO: foo_.critedge;
+TO: foo_critedge;
 
 FROM: foo_bb2;
 TO: foo_bb2_end;
@@ -35,6 +38,8 @@ v4 := v.01 - 1;
 v5 := nondet();
 var__temp_v.01 := v4;
 var__temp_v.0 := v5;
+var__temp_v.01 := v4;
+var__temp_v.0 := v5;
 TO: foo_bb1;
 
 FROM: foo_bb4;
@@ -48,6 +53,8 @@ TO: foo_bb5;
 
 FROM: foo_bb4_end;
 assume(v.0 >= v.01);
+var__temp_v.01 := v.01;
+var__temp_v.0 := v.0;
 TO: foo_bb1;
 
 FROM: foo_bb5;
@@ -55,8 +62,10 @@ v7 := v.0 - 1;
 v8 := nondet();
 var__temp_v.01 := v8;
 var__temp_v.0 := v7;
+var__temp_v.01 := v8;
+var__temp_v.0 := v7;
 TO: foo_bb1;
 
-FROM: foo_.critedge;
-TO: foo_.critedge_ret;
+FROM: foo_critedge;
+TO: foo_critedge_ret;
 

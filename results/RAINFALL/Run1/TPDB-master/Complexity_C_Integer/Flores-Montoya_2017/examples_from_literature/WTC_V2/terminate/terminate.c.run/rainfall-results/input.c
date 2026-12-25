@@ -1,0 +1,18 @@
+#include <stdlib.h>
+
+void terminate(int i,int j,int k){
+  int  ell;
+  int old_rank1;
+  int new_rank1 = (k - j) + (100 - i);
+  while(i <= 100 && j <= k){
+    old_rank1 = new_rank1;
+    ell = i;
+    i = j;
+    j = ell+1;
+    k--;
+    new_rank1 = (k - j) + (100 - i);
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(i <= 100 && j <= k));
+  }
+}
+

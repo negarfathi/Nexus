@@ -1,0 +1,1699 @@
+================================================================================
+TIMESTAMP: Thu Dec 17 03:07:19 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+// >>> Infill Define <<<
+  for(i=0; (i<atoms_nres); i++)
+// >>> Infill Update Begin <<<
+
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+	for(l=0; (l<nrestp); l++)
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+	}
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+	if (random()) 
+	  naid++;
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+	  for(k=0; (k<naid); k++) {
+	    for(l=0; (l<natp); l++)
+	      if (random())
+		break;
+	    if (l == natp) {
+	      ++natp;
+	    }
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+  }
+}
+
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+// >>> Infill Define <<<
+  int old_rank1, old_rank2, old_rank3, old_rank4, old_rank5, old_rank6, old_rank7, old_rank8, old_rank9;
+  int new_rank1, new_rank2, new_rank3, new_rank4, new_rank5, new_rank6, new_rank7, new_rank8, new_rank9;
+  i = 0; k = 0; l = 0; j = 0; naid = 0; natp = 0;
+  new_rank1 = atoms_nres - i;
+  new_rank2 = atoms_nr - k;
+  new_rank3 = nrestp - l;
+  new_rank4 = nrestp - i;
+  new_rank5 = atoms_nr - j;
+  new_rank6 = naid - k;
+  new_rank7 = natp - l;
+  new_rank8 = natp - l;
+  new_rank9 = naid - k;
+// >>> Infill Update Begin <<<
+  old_rank1 = new_rank1;
+  old_rank2 = new_rank2;
+  old_rank3 = new_rank3;
+  old_rank4 = new_rank4;
+  old_rank5 = new_rank5;
+  old_rank6 = new_rank6;
+  old_rank7 = new_rank7;
+  old_rank8 = new_rank8;
+  old_rank9 = new_rank9;
+
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+	for(l=0; (l<nrestp); l++)
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+	}
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+	if (random()) 
+	  naid++;
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+	  for(k=0; (k<naid); k++) {
+	    for(l=0; (l<natp); l++)
+	      if (random())
+		break;
+	    if (l == natp) {
+	      ++natp;
+	    }
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+// >>> Infill Update End <<<
+  new_rank1 = atoms_nres - i;
+  new_rank2 = atoms_nr - k;
+  new_rank3 = nrestp - l;
+  new_rank4 = nrestp - i;
+  new_rank5 = atoms_nr - j;
+  new_rank6 = naid - k;
+  new_rank7 = natp - l;
+  new_rank8 = natp - l;
+  new_rank9 = naid - k;
+// >>> Infill Assert <<<
+  //@ assert(((old_rank1 > new_rank1) ||
+            (old_rank1 == new_rank1 && old_rank2 > new_rank2) ||
+            (old_rank1 == new_rank1 && old_rank2 == new_rank2 && old_rank3 > new_rank3) ||
+            (old_rank1 == new_rank1 && old_rank2 == new_rank2 && old_rank3 == new_rank3 && old_rank4 > new_rank4) ||
+            (old_rank1 == new_rank1 && old_rank2 == new_rank2 && old_rank3 == new_rank3 && old_rank4 == new_rank4 && old_rank5 > new_rank5) ||
+            (old_rank1 == new_rank1 && old_rank2 == new_rank2 && old_rank3 == new_rank3 && old_rank4 == new_rank4 && old_rank5 == new_rank5 && old_rank6 > new_rank6) ||
+            (old_rank1 == new_rank1 && old_rank2 == new_rank2 && old_rank3 == new_rank3 && old_rank4 == new_rank4 && old_rank5 == new_rank5 && old_rank6 == new_rank6 && old_rank7 > new_rank7) ||
+            (old_rank1 == new_rank1 && old_rank2 == new_rank2 && old_rank3 == new_rank3 && old_rank4 == new_rank4 && old_rank5 == new_rank5 && old_rank6 == new_rank6 && old_rank7 == new_rank7 && old_rank8 > new_rank8) ||
+            (old_rank1 == new_rank1 && old_rank2 == new_rank2 && old_rank3 == new_rank3 && old_rank4 == new_rank4 && old_rank5 == new_rank5 && old_rank6 == new_rank6 && old_rank7 == new_rank7 && old_rank8 == new_rank8 && old_rank9 > new_rank9)) &&
+           old_rank1 >= 0 && old_rank2 >= 0 && old_rank3 >= 0 && old_rank4 >= 0 && old_rank5 >= 0 && old_rank6 >= 0 && old_rank7 >= 0 && old_rank8 >= 0 && old_rank9 >= 0 &&
+           (new_rank1 >= 0 || !(i < atoms_nres)) &&
+           (new_rank2 >= 0 || !(k < atoms_nr)) &&
+           (new_rank3 >= 0 || !(l < nrestp)) &&
+           (new_rank4 >= 0 || !(i < nrestp)) &&
+           (new_rank5 >= 0 || !(j < atoms_nr)) &&
+           (new_rank6 >= 0 || !(k < naid)) &&
+           (new_rank7 >= 0 || !(l < natp)) &&
+           (new_rank8 >= 0 || !(l < natp)) &&
+           (new_rank9 >= 0 || !(k < naid));
+  }
+}================================================================================
+
+================================================================================
+TIMESTAMP: Thu Dec 17 03:07:45 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+// >>> Infill Define <<<
+	for(l=0; (l<nrestp); l++)
+// >>> Infill Update Begin <<<
+
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+	}
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+	if (random()) 
+	  naid++;
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+	  for(k=0; (k<naid); k++) {
+	    for(l=0; (l<natp); l++)
+	      if (random())
+		break;
+	    if (l == natp) {
+	      ++natp;
+	    }
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+  }
+}
+
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+        int old_rank1, new_rank1 = nrestp;
+        for(l=0; (l<nrestp); l++) {
+          old_rank1 = new_rank1;
+          if (random())
+            break;
+          if (l==nrestp) {
+            ++nrestp;
+          }
+          new_rank1 = nrestp;
+          //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+          //@ assert(new_rank1 >= 0 || !(l<nrestp));
+        }
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+        if (random()) 
+          naid++;
+      }
+      if (bASK) {
+        if (random()) {
+          natp=0;
+          for(k=0; (k<naid); k++) {
+            for(l=0; (l<natp); l++)
+              if (random())
+                break;
+            if (l == natp) {
+              ++natp;
+            }
+          }
+          if (natp > 1) {
+            for(l=0; (l<natp); l++) {
+              naaid=0;
+              for(k=0; (k<naid); k++) {
+                if (random()) 
+                  naaid++;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}================================================================================
+
+================================================================================
+TIMESTAMP: Thu Dec 17 03:08:19 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+// >>> Infill Define <<<
+    for(k=0; (k<atoms_nr); k++) {
+// >>> Infill Update Begin <<<
+
+      if (random()) {
+	for(l=0; (l<nrestp); l++)
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+	}
+      }
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+	if (random()) 
+	  naid++;
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+	  for(k=0; (k<naid); k++) {
+	    for(l=0; (l<natp); l++)
+	      if (random())
+		break;
+	    if (l == natp) {
+	      ++natp;
+	    }
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+  }
+}
+
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    // >>> Infill Define <<<
+    int old_rank1;
+    int new_rank1 = atoms_nr;
+    // >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+    // >>> Infill Update End <<<
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+        for(l=0; (l<nrestp); l++)
+          if (random())
+            break;
+        if (l==nrestp) {
+          ++nrestp;
+        }
+      }
+      // Update ranking after body
+      new_rank1 = atoms_nr - (k+1);
+      // >>> Infill Assert <<<
+      //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+      //@ assert(new_rank1 >= 0 || !(k < atoms_nr));
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+        if (random()) 
+          naid++;
+      }
+      if (bASK) {
+        if (random()) {
+          natp=0;
+          for(k=0; (k<naid); k++) {
+            for(l=0; (l<natp); l++)
+              if (random())
+                break;
+            if (l == natp) {
+              ++natp;
+            }
+          }
+          if (natp > 1) {
+            for(l=0; (l<natp); l++) {
+              naaid=0;
+              for(k=0; (k<naid); k++) {
+                if (random()) 
+                  naaid++;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}================================================================================
+
+================================================================================
+TIMESTAMP: Thu Dec 17 03:10:33 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+	for(l=0; (l<nrestp); l++)
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+	}
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+// >>> Infill Define <<<
+      for(j=0; (j<atoms_nr); j++) {
+// >>> Infill Update Begin <<<
+
+	if (random()) 
+	  naid++;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+	  for(k=0; (k<naid); k++) {
+	    for(l=0; (l<natp); l++)
+	      if (random())
+		break;
+	    if (l == natp) {
+	      ++natp;
+	    }
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+  }
+}
+
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+        for(l=0; (l<nrestp); l++)
+          if (random())
+            break;
+        if (l==nrestp) {
+          ++nrestp;
+        }
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      // >>> Infill Define <<<
+      int old_rank1;
+      int new_rank1 = atoms_nr;
+      // >>> Infill Update Begin <<<
+      old_rank1 = new_rank1;
+      // >>> Infill Update End <<<
+      // >>> Infill Assert <<<
+      for(j=0; (j<atoms_nr); j++) {
+        // >>> Infill Update Begin <<<
+        old_rank1 = new_rank1;
+        // >>> Infill Update End <<<
+        new_rank1 = atoms_nr - (j+1);
+        // >>> Infill Assert <<<
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(j < atoms_nr));
+        if (random()) 
+          naid++;
+      }
+      if (bASK) {
+        if (random()) {
+          natp=0;
+          for(k=0; (k<naid); k++) {
+            for(l=0; (l<natp); l++)
+              if (random())
+                break;
+            if (l == natp) {
+              ++natp;
+            }
+          }
+          if (natp > 1) {
+            for(l=0; (l<natp); l++) {
+              naaid=0;
+              for(k=0; (k<naid); k++) {
+                if (random()) 
+                  naaid++;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}================================================================================
+
+================================================================================
+TIMESTAMP: Thu Dec 17 03:11:04 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+	for(l=0; (l<nrestp); l++)
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+	}
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+	if (random()) 
+	  naid++;
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+	  for(k=0; (k<naid); k++) {
+// >>> Infill Define <<<
+	    for(l=0; (l<natp); l++)
+// >>> Infill Update Begin <<<
+
+	      if (random())
+		break;
+	    if (l == natp) {
+	      ++natp;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+	    }
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+  }
+}
+
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+	for(l=0; (l<nrestp); l++)
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+	}
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+	if (random()) 
+	  naid++;
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+	  for(k=0; (k<naid); k++) {
+	    // >>> Infill Define <<<
+	    int old_rank1, new_rank1;
+	    new_rank1 = natp; // initial ranking value
+	    // >>> Infill Update Begin <<<
+	    old_rank1 = new_rank1;
+	    // >>> Infill Update End <<<
+	    for(l=0; (l<natp); l++) {
+	      if (random())
+		break;
+	      if (l == natp) {
+		++natp;
+	      }
+	      // >>> Infill Update End <<<
+	      new_rank1 = natp - l;
+	      // >>> Infill Assert <<<
+	      //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+	      //@ assert(new_rank1 >= 0 || !(l < natp));
+	    }
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+  }
+}
+================================================================================
+
+================================================================================
+TIMESTAMP: Thu Dec 17 03:12:51 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+	for(l=0; (l<nrestp); l++)
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+	}
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+	if (random()) 
+	  naid++;
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+// >>> Infill Define <<<
+	  for(k=0; (k<naid); k++) {
+// >>> Infill Update Begin <<<
+
+	    for(l=0; (l<natp); l++)
+	      if (random())
+		break;
+	    if (l == natp) {
+	      ++natp;
+	    }
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+  }
+}
+
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+//taken from SPEC CPU2006	gromacs/src/index.c 	analyse_other
+
+int random();
+
+//O(n^3)
+void analyse_other(int atoms_nres, int atoms_nr, int bASK)
+{
+  int restp=0;
+  int  i,j,k,l,resnr,naid,naaid,natp,nrestp=0;
+
+  //O(n)  
+  for(i=0; (i<atoms_nres); i++)
+    if (random())
+      break;
+  if (i < atoms_nres) {
+    //O(n^2)
+    for(k=0; (k<atoms_nr); k++) {
+      if (random()) {
+	for(l=0; (l<nrestp); l++)
+	  if (random())
+	    break;
+	if (l==nrestp) {
+	  ++nrestp;
+	}
+      }
+    }
+    //O(n^3)
+    for(i=0; (i<nrestp); i++) {
+      naid=0;
+      for(j=0; (j<atoms_nr); j++) {
+	if (random()) 
+	  naid++;
+      }
+      if (bASK) {
+	if (random()) {
+	  natp=0;
+	  // >>> Infill Define <<<
+	  int old_rank1, old_rank2;
+	  int new_rank1, new_rank2;
+	  new_rank1 = naid;
+	  new_rank2 = natp;
+	  // >>> Infill Update Begin <<<
+	  old_rank1 = new_rank1;
+	  old_rank2 = new_rank2;
+	  for(k=0; (k<naid); k++) {
+	    // >>> Infill Update Begin <<<
+	    old_rank1 = new_rank1;
+	    old_rank2 = new_rank2;
+	    for(l=0; (l<natp); l++)
+	      if (random())
+		break;
+	    if (l == natp) {
+	      ++natp;
+	    }
+	    // >>> Infill Update End <<<
+	    new_rank1 = naid - k;
+	    new_rank2 = natp - l;
+	    // >>> Infill Assert <<<
+	    //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0 && old_rank2 >= 0);
+	    //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(k < naid));
+	  }
+	  if (natp > 1) {
+	    for(l=0; (l<natp); l++) {
+	      naaid=0;
+	      for(k=0; (k<naid); k++) {
+		if (random()) 
+		  naaid++;
+	      }
+	    }
+	  }
+	}
+      }
+    }
+  }
+}
+================================================================================
+

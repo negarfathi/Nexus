@@ -6,48 +6,52 @@ proof of ComplInterv.c
 Termination of the given C Problem could not be shown:
 
 (0) C Problem
-(1) CToLLVMProof [EQUIVALENT, 22 ms]
+(1) CToLLVMProof [EQUIVALENT, 0 ms]
 (2) LLVM problem
-    (3) LLVMToTerminationGraphProof [EQUIVALENT, 214 ms]
+    (3) LLVMToTerminationGraphProof [EQUIVALENT, 190 ms]
     (4) LLVM Symbolic Execution Graph
     (5) SymbolicExecutionGraphToSCCProof [SOUND, 0 ms]
     (6) AND
         (7) LLVM Symbolic Execution SCC
-            (8) SCC2IRS [SOUND, 44 ms]
+            (8) SCC2IRS [SOUND, 11 ms]
             (9) IntTRS
             (10) IntTRSCompressionProof [EQUIVALENT, 0 ms]
             (11) IntTRS
-        (12) LLVM Symbolic Execution SCC
-            (13) SCC2IRS [SOUND, 41 ms]
-            (14) IntTRS
-                (15) IntTRSNonPeriodicNontermProof [COMPLETE, 5 ms]
-                (16) NO
-            (17) SCC2IRS [SOUND, 0 ms]
+            (12) TerminationGraphProcessor [EQUIVALENT, 0 ms]
+            (13) IntTRS
+            (14) IntTRSCompressionProof [EQUIVALENT, 0 ms]
+            (15) IntTRS
+        (16) LLVM Symbolic Execution SCC
+            (17) SCC2IRS [SOUND, 13 ms]
             (18) IntTRS
-                (19) IntTRSCompressionProof [EQUIVALENT, 0 ms]
-                (20) IntTRS
-                (21) IntTRSNonPeriodicNontermProof [COMPLETE, 0 ms]
-                (22) NO
-    (23) SEGraph to IRS [EQUIVALENT, 49 ms]
-    (24) IntTRS
-        (25) IRSToKoat [EQUIVALENT, 0 ms]
-        (26) Koat Problem
-        (27) KoAT2 [EQUIVALENT, 342 ms]
-        (28) MAYBE
-    (29) SEGraph to IRS [EQUIVALENT, 49 ms]
-    (30) IntTRS
-        (31) IRSNoOverapproximation [EQUIVALENT, 0 ms]
-        (32) IntTRS
-        (33) IRSToKoat [EQUIVALENT, 0 ms]
-        (34) Koat Problem
-(35) CToIRSProof [EQUIVALENT, 0 ms]
-(36) IntTRS
-    (37) TerminationGraphProcessor [SOUND, 6 ms]
-    (38) IntTRS
-    (39) IntTRSCompressionProof [EQUIVALENT, 0 ms]
-    (40) IntTRS
-    (41) IntTRSNonPeriodicNontermProof [COMPLETE, 0 ms]
-    (42) NO
+                (19) IntTRSNonPeriodicNontermProof [COMPLETE, 0 ms]
+                (20) NO
+            (21) SCC2IRS [SOUND, 6 ms]
+            (22) IntTRS
+                (23) IntTRSCompressionProof [EQUIVALENT, 0 ms]
+                (24) IntTRS
+                (25) IntTRSNonPeriodicNontermProof [COMPLETE, 0 ms]
+                (26) NO
+    (27) SEGraph to IRS [EQUIVALENT, 16 ms]
+    (28) IntTRS
+        (29) IRSToKoat [EQUIVALENT, 0 ms]
+        (30) Koat Problem
+        (31) KoAT2 [EQUIVALENT, 305 ms]
+        (32) MAYBE
+    (33) SEGraph to IRS [EQUIVALENT, 16 ms]
+    (34) IntTRS
+        (35) IRSNoOverapproximation [EQUIVALENT, 0 ms]
+        (36) IntTRS
+        (37) IRSToKoat [EQUIVALENT, 0 ms]
+        (38) Koat Problem
+(39) CToIRSProof [EQUIVALENT, 0 ms]
+(40) IntTRS
+    (41) TerminationGraphProcessor [SOUND, 0 ms]
+    (42) IntTRS
+    (43) IntTRSCompressionProof [EQUIVALENT, 0 ms]
+    (44) IntTRS
+    (45) IntTRSNonPeriodicNontermProof [COMPLETE, 0 ms]
+    (46) NO
 
 
 ----------------------------------------
@@ -190,12 +194,46 @@ f_185(sum~cons_1~v100:0:0) -> f_185(v100:0:0) :|: v100:0:0 < -2 && 9 < 1 + v100:
 
 ----------------------------------------
 
-(12)
+(12) TerminationGraphProcessor (EQUIVALENT)
+Constructed the termination graph and obtained one non-trivial SCC.
+
+f_185(sum~cons_1~v100:0:0) -> f_185(v100:0:0) :|: v100:0:0 < -2 && 9 < 1 + v100:0:0 + (v100:0:0 + v100:0:0 * v100:0:0) && sum~cons_1~v100:0:0 = 1 + v100:0:0
+has been transformed into
+f_185(sum~cons_1~v100:0:0) -> f_185(v100:0:0) :|: sum~cons_1~v100:0:0 = x5 && (v100:0:0 < -2 && 9 < 1 + v100:0:0 + (v100:0:0 + v100:0:0 * v100:0:0) && sum~cons_1~v100:0:0 = 1 + v100:0:0) && x5 < -2 && 9 < 1 + x5 + (x5 + x5 * x5).
+
+
+f_185(sum~cons_1~v100:0:0) -> f_185(v100:0:0) :|: sum~cons_1~v100:0:0 = x5 && (v100:0:0 < -2 && 9 < 1 + v100:0:0 + (v100:0:0 + v100:0:0 * v100:0:0) && sum~cons_1~v100:0:0 = 1 + v100:0:0) && x5 < -2 && 9 < 1 + x5 + (x5 + x5 * x5) and 
+f_185(sum~cons_1~v100:0:0) -> f_185(v100:0:0) :|: sum~cons_1~v100:0:0 = x5 && (v100:0:0 < -2 && 9 < 1 + v100:0:0 + (v100:0:0 + v100:0:0 * v100:0:0) && sum~cons_1~v100:0:0 = 1 + v100:0:0) && x5 < -2 && 9 < 1 + x5 + (x5 + x5 * x5)
+have been merged into the new rule
+f_185(x12) -> f_185(x13) :|: x12 = x14 && (x15 < -2 && 9 < 1 + x15 + (x15 + x15 * x15) && x12 = 1 + x15) && x14 < -2 && 9 < 1 + x14 + (x14 + x14 * x14) && (x15 = x16 && (x13 < -2 && 9 < 1 + x13 + (x13 + x13 * x13) && x15 = 1 + x13) && x16 < -2 && 9 < 1 + x16 + (x16 + x16 * x16))
+
+
+----------------------------------------
+
+(13)
+Obligation:
+Rules:
+f_185(x17) -> f_185(x18) :|: TRUE && x17 + -1 * x19 = 0 && x20 <= -3 && -2 * x20 + -1 * (x20 * x20) <= -9 && x17 + -1 * x20 = 1 && x19 <= -3 && -2 * x19 + -1 * (x19 * x19) <= -9 && x20 + -1 * x21 = 0 && x18 <= -3 && -2 * x18 + -1 * (x18 * x18) <= -9 && x20 + -1 * x18 = 1 && x21 <= -3 && -2 * x21 + -1 * (x21 * x21) <= -9
+
+----------------------------------------
+
+(14) IntTRSCompressionProof (EQUIVALENT)
+Compressed rules.
+----------------------------------------
+
+(15)
+Obligation:
+Rules:
+f_185(x17:0) -> f_185(x18:0) :|: x21:0 < -2 && -9 >= -2 * x21:0 + -1 * (x21:0 * x21:0) && x20:0 + -1 * x18:0 = 1 && -9 >= -2 * x18:0 + -1 * (x18:0 * x18:0) && x18:0 < -2 && x20:0 + -1 * x21:0 = 0 && -9 >= -2 * x19:0 + -1 * (x19:0 * x19:0) && x19:0 < -2 && x17:0 + -1 * x20:0 = 1 && -9 >= -2 * x20:0 + -1 * (x20:0 * x20:0) && x17:0 + -1 * x19:0 = 0 && x20:0 < -2
+
+----------------------------------------
+
+(16)
 Obligation:
 SCC
 ----------------------------------------
 
-(13) SCC2IRS (SOUND)
+(17) SCC2IRS (SOUND)
 Transformed LLVM symbolic execution graph SCC into a rewrite problem. Log: 
 Generated rules. Obtained 15 rulesP rules:
 f_184(v66, v67, v68, v69, v70, 1, 0, v73, v74, v75, 3, 10, 4) -> f_186(v66, v67, v68, v73, v69, v70, 1, 0, v74, v75, 3, 10, 4) :|: 0 = 0
@@ -222,14 +260,14 @@ f_184(v73:0) -> f_184(1 + v73:0) :|: v73:0 > 0 && v73:0 * v73:0 > 9
 
 ----------------------------------------
 
-(14)
+(18)
 Obligation:
 Rules:
 f_184(v73:0) -> f_184(1 + v73:0) :|: v73:0 > 0 && v73:0 * v73:0 > 9
 
 ----------------------------------------
 
-(15) IntTRSNonPeriodicNontermProof (COMPLETE)
+(19) IntTRSNonPeriodicNontermProof (COMPLETE)
 Normalized system to the following form:
 f(pc, v73:0) -> f(1, 1 + v73:0) :|: pc = 1 && (v73:0 > 0 && v73:0 * v73:0 > 9)
 Proved unsatisfiability of the following formula, indicating that the system is never left after entering:
@@ -239,12 +277,12 @@ Proved satisfiability of the following formula, indicating that the system is en
 
 ----------------------------------------
 
-(16)
+(20)
 NO
 
 ----------------------------------------
 
-(17) SCC2IRS (SOUND)
+(21) SCC2IRS (SOUND)
 Transformed LLVM symbolic execution graph SCC into a rewrite problem. Log: 
 Generated rules. Obtained 15 rulesP rules:
 f_184(v66, v67, v68, v69, v70, 1, 0, v73, v74, v75, 3, 10, 4) -> f_186(v66, v67, v68, v73, v69, v70, 1, 0, v74, v75, 3, 10, 4) :|: 0 = 0
@@ -271,25 +309,25 @@ f_184(v66:0, v67:0, v68:0, v73:0, v74:0, v75:0) -> f_184(v66:0, v67:0, v68:0, 1 
 
 ----------------------------------------
 
-(18)
+(22)
 Obligation:
 Rules:
 f_184(v66:0, v67:0, v68:0, v73:0, v74:0, v75:0) -> f_184(v66:0, v67:0, v68:0, 1 + v73:0, v74:0, v75:0) :|: v66:0 > 0 && v73:0 > 0 && v73:0 >= v68:0 && v73:0 * v73:0 > 9 && v67:0 > 0 && v68:0 > -1 && v74:0 > 3 && v75:0 > 3 && v74:0 >= v66:0 && v75:0 >= v67:0
 
 ----------------------------------------
 
-(19) IntTRSCompressionProof (EQUIVALENT)
+(23) IntTRSCompressionProof (EQUIVALENT)
 Compressed rules.
 ----------------------------------------
 
-(20)
+(24)
 Obligation:
 Rules:
 f_184(v66:0:0, v67:0:0, v68:0:0, v73:0:0, v74:0:0, v75:0:0) -> f_184(v66:0:0, v67:0:0, v68:0:0, 1 + v73:0:0, v74:0:0, v75:0:0) :|: v74:0:0 >= v66:0:0 && v75:0:0 >= v67:0:0 && v75:0:0 > 3 && v74:0:0 > 3 && v68:0:0 > -1 && v67:0:0 > 0 && v73:0:0 * v73:0:0 > 9 && v73:0:0 >= v68:0:0 && v73:0:0 > 0 && v66:0:0 > 0
 
 ----------------------------------------
 
-(21) IntTRSNonPeriodicNontermProof (COMPLETE)
+(25) IntTRSNonPeriodicNontermProof (COMPLETE)
 Normalized system to the following form:
 f(pc, v66:0:0, v67:0:0, v68:0:0, v73:0:0, v74:0:0, v75:0:0) -> f(1, v66:0:0, v67:0:0, v68:0:0, 1 + v73:0:0, v74:0:0, v75:0:0) :|: pc = 1 && (v74:0:0 >= v66:0:0 && v75:0:0 >= v67:0:0 && v75:0:0 > 3 && v74:0:0 > 3 && v68:0:0 > -1 && v67:0:0 > 0 && v73:0:0 * v73:0:0 > 9 && v73:0:0 >= v68:0:0 && v73:0:0 > 0 && v66:0:0 > 0)
 Proved unsatisfiability of the following formula, indicating that the system is never left after entering:
@@ -299,12 +337,12 @@ Proved satisfiability of the following formula, indicating that the system is en
 
 ----------------------------------------
 
-(22)
+(26)
 NO
 
 ----------------------------------------
 
-(23) SEGraph to IRS (EQUIVALENT)
+(27) SEGraph to IRS (EQUIVALENT)
 Transformed LLVM symbolic execution graph SCC into a rewrite problem. Log: 
 Generated rules. Obtained 72 rulesP rules:
 f_79 -> f_80(v1, v2, 3, 1, 4) :|: 1 <= v1 && v2 = 3 + v1 && 4 <= v2
@@ -401,7 +439,7 @@ f_79 -> f_190(1 + v5:0, 1 + v5:0 + (v5:0 + v5:0 * v5:0)) :|: v5:0 * v5:0 > 9 && 
 
 ----------------------------------------
 
-(24)
+(28)
 Obligation:
 Rules:
 f_189(sum~cons_1~v100:0, v94:0) -> f_189(v100:0, v100:0 * v100:0) :|: v100:0 < -2 && v94:0 > 9 && sum~cons_1~v100:0 = 1 + v100:0
@@ -415,11 +453,11 @@ Start term: f_79
 
 ----------------------------------------
 
-(25) IRSToKoat (EQUIVALENT)
+(29) IRSToKoat (EQUIVALENT)
 Convert an IRS to a koat problem
 ----------------------------------------
 
-(26)
+(30)
 Obligation:
 (GOAL COMPLEXITY)
 (STARTTERM (FUNCTIONSYMBOLS f_79))
@@ -436,10 +474,10 @@ Obligation:
 
 ----------------------------------------
 
-(27) KoAT2 (EQUIVALENT)
+(31) KoAT2 (EQUIVALENT)
 KoAT2 was called with the following command:
 
-/aprove/bin/koat2 analyse --termination --cfr=pe -d5 --local=mprf,twn -rtermcomp -i /tmp/aprove.InputModules.Programs.koat2_13849416648836163713.koat 
+/aprove/bin/koat2 analyse --termination --cfr=pe -d5 --local=mprf,twn -rtermcomp -i /tmp/aprove.InputModules.Programs.koat2_8954821759038400088.koat 
 
 KoAT2's output was:
 
@@ -447,12 +485,12 @@ MAYBE
 
 ----------------------------------------
 
-(28)
+(32)
 MAYBE
 
 ----------------------------------------
 
-(29) SEGraph to IRS (EQUIVALENT)
+(33) SEGraph to IRS (EQUIVALENT)
 Transformed LLVM symbolic execution graph SCC into a rewrite problem. Log: 
 Generated rules. Obtained 72 rulesP rules:
 f_79 -> f_80(v1, v2, 3, 1, 4) :|: 1 <= v1 && v2 = 3 + v1 && 4 <= v2
@@ -549,7 +587,7 @@ f_79 -> f_190(1 + v5:0, 1 + v5:0 + (v5:0 + v5:0 * v5:0)) :|: v5:0 * v5:0 > 9 && 
 
 ----------------------------------------
 
-(30)
+(34)
 Obligation:
 Rules:
 f_189(sum~cons_1~v100:0, v94:0) -> f_189(v100:0, v100:0 * v100:0) :|: v100:0 < -2 && v94:0 > 9 && sum~cons_1~v100:0 = 1 + v100:0
@@ -563,11 +601,11 @@ Start term: f_79
 
 ----------------------------------------
 
-(31) IRSNoOverapproximation (EQUIVALENT)
+(35) IRSNoOverapproximation (EQUIVALENT)
 Proof of non-termination can continue
 ----------------------------------------
 
-(32)
+(36)
 Obligation:
 Rules:
 f_189(sum~cons_1~v100:0, v94:0) -> f_189(v100:0, v100:0 * v100:0) :|: v100:0 < -2 && v94:0 > 9 && sum~cons_1~v100:0 = 1 + v100:0
@@ -581,11 +619,11 @@ Start term: f_79
 
 ----------------------------------------
 
-(33) IRSToKoat (EQUIVALENT)
+(37) IRSToKoat (EQUIVALENT)
 Convert an IRS to a koat problem
 ----------------------------------------
 
-(34)
+(38)
 Obligation:
 (GOAL COMPLEXITY)
 (STARTTERM (FUNCTIONSYMBOLS f_79))
@@ -602,11 +640,11 @@ Obligation:
 
 ----------------------------------------
 
-(35) CToIRSProof (EQUIVALENT)
+(39) CToIRSProof (EQUIVALENT)
 Parsed C Integer Program as IRS.
 ----------------------------------------
 
-(36)
+(40)
 Obligation:
 Rules:
 f1(i) -> f2(x_1) :|: TRUE
@@ -623,12 +661,12 @@ Start term: f1(i)
 
 ----------------------------------------
 
-(37) TerminationGraphProcessor (SOUND)
+(41) TerminationGraphProcessor (SOUND)
 Constructed the termination graph and obtained one non-trivial SCC.
 
 ----------------------------------------
 
-(38)
+(42)
 Obligation:
 Rules:
 f2(x6) -> f3(x6) :|: x6 * x6 > 9
@@ -642,11 +680,11 @@ f3(x3) -> f5(x3) :|: x3 >= 0
 
 ----------------------------------------
 
-(39) IntTRSCompressionProof (EQUIVALENT)
+(43) IntTRSCompressionProof (EQUIVALENT)
 Compressed rules.
 ----------------------------------------
 
-(40)
+(44)
 Obligation:
 Rules:
 f6(x7:0) -> f6(x7:0 + 1) :|: x7:0 * x7:0 > 9 && x7:0 > -1
@@ -654,7 +692,7 @@ f6(x) -> f6(x - 1) :|: x * x > 9 && x < 0
 
 ----------------------------------------
 
-(41) IntTRSNonPeriodicNontermProof (COMPLETE)
+(45) IntTRSNonPeriodicNontermProof (COMPLETE)
 Normalized system to the following form:
 f(pc, x7:0) -> f(1, x7:0 + 1) :|: pc = 1 && (x7:0 * x7:0 > 9 && x7:0 > -1)
 f(pc, x) -> f(1, x - 1) :|: pc = 1 && (x * x > 9 && x < 0)
@@ -665,11 +703,11 @@ Proved satisfiability of the following formula, indicating that the system is en
 
 ----------------------------------------
 
-(42)
+(46)
 NO
 Graph finished, checking  consistency
-Graph finished, checked consistency, took 0.002s
-Aborted 1788446064Exec. 17, LoAT with some error. Reason: java.lang.IllegalArgumentException: Input string cannot be converted to an expression. free_41^2.
+Graph finished, checked consistency, took 0.0s
+Aborted 1797677791Exec. 16, LoAT with some error. Reason: java.lang.IllegalArgumentException: Input string cannot be converted to an expression. free_41^2.
             aprove.InputModules.Programs.loat.LoATOutputParser.intExpressionOf(LoATOutputParser.java:154)
             aprove.InputModules.Programs.loat.LoATOutputParser.intRelationOf(LoATOutputParser.java:86)
             aprove.InputModules.Programs.loat.LoATOutputParser.finalGuard(LoATOutputParser.java:44)
@@ -677,4 +715,4 @@ Aborted 1788446064Exec. 17, LoAT with some error. Reason: java.lang.IllegalArgum
             aprove.InputModules.Programs.loat.LoATProcessor.process(LoATProcessor.java:103)
             aprove.Strategies.ExecutableStrategies.Executor.execute(Executor.java:326)
             aprove.Strategies.ExecutableStrategies.Executor$Runner.wrappedRun(Executor.java:377)
-Runtime: 2137 milliseconds
+Runtime: 1893 milliseconds

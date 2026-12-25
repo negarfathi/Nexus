@@ -1,0 +1,16 @@
+
+extern int __VERIFIER_nondet_int(void);
+
+int foo(int i,int c){
+    i = 0;
+    c = 0;
+    // >>> Infill Define <<<
+    while (i <= 10) {
+        // >>> Infill Update Begin <<<
+        // >>> Infill Update End <<<
+        i = i + 1;
+        c = c + 1;
+        // >>> Infill Assert <<<
+    }
+    return 0;
+}

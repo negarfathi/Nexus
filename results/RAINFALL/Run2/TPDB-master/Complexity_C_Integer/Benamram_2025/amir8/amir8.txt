@@ -1,0 +1,211 @@
+amir8===/job/input/input.c:6===13,21,@11,@29
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['        for (i=0; i<L1; i++) {', '        for (i=0; i<L1; i++) {', '    while ( L2-- > 0 ) {', '    while (X>0) X-- ;']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Example for complexity analysis
+ * Contributed by Amir ben-Amram, june 2025
+ */
+
+void amir8(int L1, int L2, int X, int Y)
+{
+    int A, B, i;
+    int R1 = 0;
+    int R2 = 0;
+    while ( L2-- > 0 ) {
+        A = X; B = Y;
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1 = L1;
+        for (i=0; i<L1; i++) {
+            // >>> Infill Update Begin <<<
+            old_rank1 = new_rank1;
+            // >>> Infill Update End <<<
+            int tmp=A;
+            B = A;
+            A = tmp;
+            new_rank1 = L1 - i - 1;
+            // >>> Infill Assert <<<
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(i < L1));
+        }
+        R1 = A;
+        A = Y;
+        B = X;
+        // >>> Infill Define <<<
+        int old_rank2, new_rank2 = L1;
+        for (i=0; i<L1; i++) {
+            int tmp=A;
+            B = A;
+            A = tmp;
+        }
+        R2 = A;
+        X =  R1 +R2;
+    }
+    while (X>0) X-- ;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 43
+  → Lines after preprocessing: 34
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (3 errors)
+  - loop guard contains increment/decrement
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Example for complexity analysis
+ * Contributed by Amir ben-Amram, june 2025
+ */
+
+void amir8(int L1, int L2, int X, int Y)
+{
+    int A, B, i;
+    int R1 = 0;
+    int R2 = 0;
+    while ( L2-- > 0 ) {
+        A = X; B = Y;
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1;
+        int old_rank2, new_rank2;
+        int old_rank3, new_rank3;
+        // >>> Infill Update Begin <<<
+        new_rank1 = L2;
+        old_rank1 = L2 + 1;
+        new_rank2 = L1;
+        old_rank2 = L1;
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(L2 > 0));
+        // >>> Infill Update End <<<
+        for (i=0; i<L1; i++) {
+            // >>> Infill Update Begin <<<
+            int tmp=A;
+            B = A;
+            A = tmp;
+            // >>> Infill Update End <<<
+            new_rank2 = new_rank2 - 1;
+            // >>> Infill Assert <<<
+            //@ assert(old_rank2 > new_rank2 && old_rank2 >= 0);
+            //@ assert(new_rank2 >= 0 || !(i < L1));
+        }
+        R1 = A;
+        A = Y;
+        B = X;
+        // >>> Infill Define <<<
+        // (no new declarations needed; use existing old_rank3, new_rank3)
+        // >>> Infill Update Begin <<<
+        new_rank3 = L1;
+        old_rank3 = L1;
+        // >>> Infill Update End <<<
+        for (i=0; i<L1; i++) {
+            int tmp=A;
+            B = A;
+            A = tmp;
+            new_rank3 = new_rank3 - 1;
+            // >>> Infill Assert <<<
+            //@ assert(old_rank3 > new_rank3 && old_rank3 >= 0);
+            //@ assert(new_rank3 >= 0 || !(i < L1));
+        }
+        R2 = A;
+        X =  R1 +R2;
+    }
+    while (X>0) X-- ;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 60
+  → Lines after preprocessing: 45
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+
+[✗] Ranking-expression purity check failed (2 errors)
+  - Ranking expression 'new_rank2 - 1' contains disallowed construct: reference to ghost variable 'new_rank2'; only original program variables are allowed.
+  - Ranking expression 'new_rank3 - 1' contains disallowed construct: reference to ghost variable 'new_rank3'; only original program variables are allowed.
+code check FALSE! status: 7
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 52
+  → Lines after preprocessing: 39
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (3 errors)
+  - loop guard contains increment/decrement
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+timeout: sending signal TERM to command ‘docker’
+timeout: sending signal KILL to command ‘docker’
+
+TIMEOUT
+Runtime: 605197 milliseconds

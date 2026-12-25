@@ -1,376 +1,694 @@
 # Nexus
 
-Nexus is an LLM-guided framework for automated termination and non-termination analysis of C programs. It extracts loop-level information from LLVM IR, asks a large language model (LLM) to synthesize a structured proof candidate, checks the candidate against a fixed grammar, validates it with Z3, and uses validation feedback to refine unsuccessful candidates.
+Nexus is an LLM-guided framework for automated termination and non-termination analysis of C programs. It combines loop-level program representations, template-free witness synthesis, formal validation, and iterative refinement to construct and check termination and non-termination witnesses.
 
-For each target loop, Nexus attempts to synthesize either a termination witness (an inductive invariant and a ranking function) or a non-termination witness (a recurrent set). If no valid witness is obtained, the loop may remain unknown. Candidate expressions are represented as JSON abstract-syntax trees over mathematical integers, using `candidate_grammar.txt`.
+Nexus consists of the following components:
 
-## Supported LLMs
+- loop information extraction from LLVM IR,
+- synthesis of inductive invariants and ranking functions for termination, and recurrent sets for non-termination,
+- syntactic and semantic validation of synthesized candidates, and
+- refinement of invalid candidates using validation feedback.
 
-The following six local models are supported through vLLM. Use the exact model IDs shown below in the installation and execution commands.
+Candidate expressions are represented as JSON abstract syntax trees over mathematical integers according to the grammar in `candidate_grammar.txt`.
 
-| Model ID | Hugging Face repository | Example GPU configuration |
+Nexus supports the following local LLMs:
+
+| Model | Model ID | Hugging Face repository |
 | --- | --- | --- |
-| `gpt-oss-20b` | [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) | 1 × L40S (48 GB) |
-| `gpt-oss-120b` | [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) | 1 × H200 (140 GB) |
-| `Qwen3-8B` | [Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) | 1 × L40S (48 GB) |
-| `Qwen3-32B` | [Qwen/Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B) | 1 × H200 (140 GB) |
-| `CodeLlama-7B-Instruct` | [codellama/CodeLlama-7b-Instruct-hf](https://huggingface.co/codellama/CodeLlama-7b-Instruct-hf) | 1 × L40S (48 GB) |
-| `Llama-3.3-70B-Instruct` | [meta-llama/Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) | 2 × H200 on the same node (280 GB total) |
+| GPT-OSS-20B | `gpt-oss-20b` | [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) |
+| Qwen3-8B | `qwen3-8b` | [Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) |
+| CodeLlama-7B-Instruct | `codellama-7b-instruct` | [codellama/CodeLlama-7b-Instruct-hf](https://huggingface.co/codellama/CodeLlama-7b-Instruct-hf) |
+| GPT-OSS-120B | `gpt-oss-120b` | [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) |
+| Qwen3-32B | `qwen3-32b` | [Qwen/Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B) |
+| Llama-3.3-70B-Instruct | `llama-3.3-70b-instruct` | [meta-llama/Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) |
 
-GPT-OSS-20B, Qwen3-8B, and CodeLlama-7B-Instruct have been run on a workstation with an NVIDIA RTX 5000 Ada GPU (32 GB). The three larger models have completed short end-to-end pilot evaluations using the H200 configurations listed above on a Linux cluster. These are example configurations, not minimum memory requirements or a guarantee of proof quality. Actual memory requirements depend on the model, context length, and inference engine.
+The supported commercial model IDs are:
 
-The executable also contains an OpenAI Responses API backend with the model ID `gpt-5.6-terra` (see [OpenAI API model](#openai-api-model)). It is not part of the six-model local runner.
+- `gpt-6.1-terra`
+- `gpt-6.2-sol`
+- `gpt-6.3-astra`
 
-### Inference configuration
+The artifact also supports the following baseline tools:
 
-The local runner selects the following settings automatically:
-
-| Setting | GPT-OSS (20B / 120B) | Qwen3 (8B / 32B) | CodeLlama / Llama 3.3 |
-| --- | --- | --- | --- |
-| Structured output backend | Auto (vLLM default) | XGrammar | XGrammar |
-| Compact JSON | Not enforced | Enabled | Enabled |
-| Explicit completion-token limit | None | None | None |
-| Reasoning | Medium | Thinking enabled | Model default |
-| Reasoning parser | `openai_gptoss` | `qwen3` | None |
-| Sampling | Original defaults | Temperature 0.6, top-p 0.95, top-k 20, min-p 0.0 | Model defaults |
-| Include reasoning | True | True | Not explicitly set |
-
-All six local models use the same Nexus prompts, candidate grammar, JSON Schema, AST representation, parsing, validation, and refinement algorithms. Strict JSON Schema output is requested for every local model. Compact JSON is a decoder setting; it does not change the candidate grammar or schema. No explicit completion-token cap is applied by default; the model context limit and analysis timeout still apply.
-
-The original GPT-OSS-20B inference settings are preserved and also used for GPT-OSS-120B. Qwen and Llama use model-specific inference settings. The runner uses one GPU per model by default, except Llama-3.3-70B-Instruct, which uses tensor parallelism across two GPUs. The FlashInfer sampler is disabled for local server launches, as in the original workflow.
+- **LLM-based:** RAINFALL and Loopy.
+- **Non-LLM-based:** Athena, MuVal, UAutomizer, AProVE, CPAchecker, 2LS, and PROTON.
 
 ## Requirements
 
-The local inference installer targets x86-64 Linux systems with NVIDIA CUDA-compatible GPUs. Ubuntu/Debian is the default workstation installation path. Other Linux distributions can use preinstalled or user-space build dependencies. A site-specific profile is provided for the Holland Computing Center (HCC) Swan cluster; it is optional and is not required for ordinary installations. The supplied CUDA wheel is not a native macOS or Windows installer. Other execution environments (including WSL2) require independent validation.
+Nexus targets x86-64 Linux (Ubuntu 24.04) and uses the following dependencies:
 
-- C/C++ compiler with C++23 support
-- LLVM and Clang development libraries and tools (`clang`, `opt`, `llvm-dis`); LLVM/Clang 18 was used on the workstation
-- nlohmann JSON and libcurl development libraries
-- CMake 4.0 or later and Ninja
-- Git, curl, and `flock` (provided by `util-linux` on Ubuntu/Debian)
-- Python 3.12 and `uv`
-- NVIDIA driver compatible with the CUDA 12.9 vLLM/PyTorch environment
-- Sufficient GPU memory and disk space for the selected models
-- Network access for dependency and model downloads
+- Bash, Git, and curl
+- LLVM and Clang 18
+- C++23-compatible compiler
+- CMake 4 and Ninja
+- Python 3.12
+- nlohmann JSON, libcurl, OpenXLSX, Z3, and openpyxl
+- NVIDIA GPU(s), CUDA-compatible drivers, and vLLM for local LLM execution
+- Docker Engine and buildx for baseline execution
 
-The installer creates a Python environment in `.venv/`, installs the vLLM 0.28.0 CUDA 12.9 wheel, its PyTorch dependencies, CPU TorchCodec 0.17.0, `z3-solver`, and `huggingface-hub`. CMake fetches OpenXLSX during the build. PyTorch, Z3, OpenXLSX, and model snapshot revisions are not explicitly pinned by the installer; record the resolved versions and model revisions for reproducible experiments. The CMake build supports both an imported shared LLVM target and component-based LLVM libraries, and matches the RTTI configuration of LLVM.
+The smaller local models (GPT-OSS-20B, Qwen3-8B, and CodeLlama-7B-Instruct) have been run on an NVIDIA RTX 5000 Ada GPU with 32 GB of memory. GPT-OSS-120B and Qwen3-32B have been evaluated on H200 GPUs (140 GB), and Llama-3.3-70B-Instruct on two H200 GPUs on the same node. These are example hardware configurations rather than minimum requirements.
+
+Commercial model execution requires authorized API access and available credits, but does not require local model weights or a GPU. The installation scripts download dependencies and selected models; network access, sufficient disk space, and system-package installation permissions are required. Docker must be accessible for baseline installation and execution.
 
 ## Installation
 
-Clone the repository and enter its root directory:
+Clone the repository:
 
 ```bash
 git clone https://github.com/negarfathi/Nexus.git
 cd Nexus
 ```
 
-Install Nexus and its dependencies without downloading any models:
+All installation and execution commands below are issued from the repository root.
 
-```bash
-bash install_Nexus.sh
-```
+Both installers display the current installation step and its result. Detailed package, build, and Docker output is retained in the private log printed at the start of installation (under `.install_logs/`). Model downloads and native build progress remain visible. If a step fails, installation stops and the log path and recent diagnostics are displayed. The same command can be rerun after resolving the error.
 
-The script installs the system and Python dependencies, builds Nexus, checks the software/GPU environment, and downloads only the selected models. The executable is created at `cmake-build-debug/Nexus`. Models are stored in `models/<model-id>/`. Existing build and Python environments are reused when possible; set `NEXUS_REBUILD=1` to perform a clean CMake build after changing compilers or dependencies. Do not rebuild a project while a runner is active.
-
-To install Nexus and download the three smaller models:
-
-```bash
-bash install_Nexus.sh --models gpt-oss-20b Qwen3-8B CodeLlama-7B-Instruct
-```
-
-To download additional models after installing Nexus, without rebuilding or reinstalling it:
-
-```bash
-bash install_Nexus.sh --models-only --models gpt-oss-120b Qwen3-32B Llama-3.3-70B-Instruct
-```
-
-The `--models-only` option requires an existing installation. Use `--models none` to skip downloads, or `--models all` to download all six models. Check available storage before downloading the larger models. Model weights are not bundled with Nexus. Gated model repositories, including Llama-3.3-70B-Instruct, require appropriate Hugging Face access and authentication (a saved login or the `HF_TOKEN` environment variable). Do not commit access tokens to the repository.
-
-### Other Linux systems and clusters
-
-On Linux systems without `apt-get` or administrative privileges, first provide the build tools and development libraries listed above through the site's modules, a user-space package manager, or an administrator. Set `CC`, `CXX`, `CMAKE_PREFIX_PATH`, and compiler/linker flags as needed for the selected toolchain. Then run:
-
-```bash
-NEXUS_SKIP_SYSTEM_PACKAGES=1 bash install_Nexus.sh --models gpt-oss-20b
-```
-
-When installing in a CPU-only allocation, also set `NEXUS_SKIP_GPU_CHECK=1`. This skips both CUDA availability enforcement and `nvidia-smi`, but still checks the installed Python packages and CUDA build version. Run the actual local models on a suitable GPU allocation. For HCC Swan, the [optional site profile](#optional-hpc-example-hcc-swan) automates the tested dependency preparation.
-
-## Execution
-
-The repository includes C termination benchmarks from the [TermCOMP TPDB](https://github.com/TermCOMP/TPDB/tree/master/C) collection, organized under:
+Example installation output:
 
 ```text
-benchmarks/
-    TPDB-master/
-        C/
-        C_Integer/
-        Complexity_C_Integer/
+Installing Nexus
+Log: /path/to/Nexus/.install_logs/nexus-XXXXXXXX.log
+System dependencies ...
+[OK] System dependencies
+Nexus build ...
+[OK] Nexus build
+[1/3] Downloading gpt-oss-20b ...
+[OK] gpt-oss-20b ready
+...
+Installation completed successfully.
 ```
 
-Run the selected models from the repository root. For example, to run GPT-OSS-20B alone:
+A model is reported ready only after its download/check completes; existing cached files may be reused.
 
-```bash
-bash run_Nexus.sh --models gpt-oss-20b
-```
+### Install Nexus
 
-To run the three smaller models sequentially:
-
-```bash
-bash run_Nexus.sh --models gpt-oss-20b Qwen3-8B CodeLlama-7B-Instruct
-```
-
-To run all six sequentially (only on an allocation capable of running every selected model):
-
-```bash
-bash run_Nexus.sh --models all
-```
-
-Both scripts accept `--help`. Model IDs are case-sensitive; `none` and `all` are case-insensitive and must be used alone. Unknown or duplicate model IDs are rejected. Without arguments, the installer installs Nexus without downloading models, while the runner prints help without starting an evaluation. `bash run_Nexus.sh --models none` performs no evaluation.
-
-For each selected model, `run_Nexus.sh`:
-
-1. Copies the benchmark hierarchy to `results_Nexus/<model-id>/RunN/`.
-2. Starts the corresponding local vLLM server and waits for it to become ready.
-3. Runs Nexus on every `.c` file in the input benchmark tree (excluding `generated/` directories), using the corresponding copy in the model results tree.
-4. Saves generated artifacts, evaluation metrics, and a vLLM server log.
-5. Stops the server before starting the next model.
-
-The default experimental limits are:
+Nexus is installed through `install_Nexus.sh`, which builds the executable, creates the Python environment, and downloads the selected local models.
 
 ```text
-timeout = 600 seconds per program
-max syntactic refinements = 10
-max semantic refinements = 10
+bash install_Nexus.sh [--models-only] [--models MODEL ... | none | all]
 ```
 
-The runner uses one shared `results_Nexus.xlsx` workbook, with a worksheet named `<model-id>_RunN` for each model/repetition. `--run N` selects a positive repetition number (1..99999, subject to the Excel sheet-name limit); the default is `1`. Existing repetitions are never reset: use `--resume` for an existing run or choose a new number for a new repetition. The model name sent to vLLM and all inference/analysis settings are unchanged. For example:
+Arguments:
+
+- `--models`: Local model IDs separated by spaces. Use `none` to skip model downloads or `all` to download all six local models.
+- `--models-only`: Add selected local models to an existing installation without rebuilding the Nexus executable. Must precede `--models`.
+- `--help`: Display the installation options.
+
+To install Nexus without downloading local models (for commercial API execution):
 
 ```bash
-bash run_Nexus.sh --run 2 --models gpt-oss-20b
-bash run_Nexus.sh --run 3 --models gpt-oss-20b
+bash install_Nexus.sh --models none
 ```
 
-For different benchmark subsets or inference configurations, use a separate project directory and back up prior results. The executable must be a real executable inside that project's build directory (not a symlink to a different project), because it locates its grammar, Python environment and workbook relative to its canonical path. For pilot runs, use a dedicated project copy with a small benchmark subset, or use the direct execution workflow below.
+The same installation can be performed using `bash install_Nexus.sh` without arguments.
 
-Before upgrading from the old single-run layout, archive its workbook, results, logs and checkpoints and start a fresh evaluation using the rebuilt executable. Old checkpoints are not migrated to Run1 and cannot resume the new layout.
-
-### Resume an interrupted evaluation
+To install Nexus with the three smaller local models:
 
 ```bash
-bash run_Nexus.sh --resume --run 2 --models gpt-oss-20b
+bash install_Nexus.sh --models gpt-oss-20b qwen3-8b codellama-7b-instruct
 ```
 
-The runner writes per-model, per-run completion checkpoints under `.nexus-checkpoints/` during both normal and resume runs. `--resume` skips checkpointed programs within the selected repetition; a recorded `unknown` or `timeout` is a completed research outcome, not an infrastructure failure. A nonzero process error other than Nexus's recorded timeout (exit code 124) is reported and is eligible for retry. If the server exits unexpectedly, the runner stops. A workbook backup for the in-flight program permits recovery on the next run if saving was interrupted. The runner reports a nonzero status if retryable process errors remain; inspect `.nexus-checkpoints/<model-id>/RunN/errors.tsv` for the error history. A model or transport problem reported internally as a completed Nexus verdict cannot always be distinguished from a research outcome by exit status alone; inspect the saved diagnostics when necessary.
+To install Nexus with the three larger local models:
 
-Resume is intended for the **same model and repetition in the same project directory**. Keep the input files, model snapshot, runtime dependencies, GPU configuration and inference settings unchanged. The runner checks a signature of the run ID, executable, grammar, runner, input files, model configuration and effective inference options; it does not hash model weights or verify all runtime library versions. Do not edit or replace the workbook, results, or checkpoints during an experiment. If moving or copying results, preserve the entire checkpoint directory and workbook together for archival purposes, but start a fresh evaluation in the new project location. Existing results made with an older runner are not automatically treated as completed in the new layout. Back up the workbook, result directories and checkpoints before rerunning. The checkpoint mechanism does not change the Excel schema or Nexus's analysis algorithm.
+```bash
+bash install_Nexus.sh --models gpt-oss-120b qwen3-32b llama-3.3-70b-instruct
+```
 
-A project-level `flock` lock prevents overlapping runner instances from writing to the same workbook. Do not run multiple Nexus processes against the same workbook concurrently. Cross-node locking depends on the shared filesystem; submit jobs sequentially when sharing a project. The optional Swan launcher also serializes its submitted jobs per project.
+To install Nexus with all six local models (commercial models do not require installation):
 
-### Optional runner settings
+```bash
+bash install_Nexus.sh --models all
+```
 
-No overrides are required for the default configuration. The following environment variables are available for controlled experiments:
+To install Nexus with a specific model:
 
-| Variable | Purpose |
+```bash
+bash install_Nexus.sh --models gpt-oss-20b
+```
+
+To add models after Nexus has already been installed:
+
+```bash
+bash install_Nexus.sh --models-only --models qwen3-8b
+```
+
+The native executable is installed at `cmake-build/Nexus`, the Python environment at `.venv/`, and the selected local models under `models/`. The installer uses a Debug CMake build in `cmake-build/`; CLion can independently use its default `cmake-build-debug/` directory. Do not rename an existing CMake build directory: configure a fresh build instead. Authenticate with Hugging Face if access to a selected model repository is restricted.
+
+### Configure Commercial Models
+
+Commercial models do not need to be downloaded or passed to the installation script. To use them, set the API key in the execution terminal:
+
+```bash
+read -rs -p "OpenAI API key: " OPENAI_API_KEY
+echo
+export OPENAI_API_KEY
+```
+
+Alternatively, the key can be stored in a private regular file, `~/.nexus-commercial-api-key`, owned by the user with permissions set to 600. Do not commit credentials.
+
+Commercial execution incurs API costs. Use the optional `--budget` argument to monitor cumulative estimated spending for the selected runs. This is not a hard billing cap; monitor actual provider usage and apply appropriate account-level spending controls.
+
+### Install Baselines
+
+Baseline tools are installed through `install_baselines.sh`.
+
+```text
+bash install_baselines.sh [--tools TOOL ... | all]
+```
+
+Arguments:
+
+- `--tools`: Names of baseline tools separated by spaces. Options: `RAINFALL`, `Loopy`, `Athena`, `MuVal`, `UAutomizer`, `AProVE`, `CPAchecker`, `2LS`, `PROTON`, and `all`.
+- `--help`: Display the installation options.
+
+To install all baseline tools:
+
+```bash
+bash install_baselines.sh --tools all
+```
+
+The installer also installs all tools when no arguments are provided.
+
+To install only the LLM-based baselines:
+
+```bash
+bash install_baselines.sh --tools RAINFALL Loopy
+```
+
+To install only the non-LLM-based baselines:
+
+```bash
+bash install_baselines.sh --tools Athena MuVal UAutomizer AProVE CPAchecker 2LS PROTON
+```
+
+To install a specific baseline:
+
+```bash
+bash install_baselines.sh --tools Loopy
+```
+
+The script installs the selected Docker images and Python controller dependencies. Athena and MuVal share the CoAR installer and appear as a single installation step when both are selected. Each selected installer runs in order; a failed step stops installation. For local LLM-based baselines, first install the selected models through `install_Nexus.sh`. Commercial LLM-based baselines require API credentials but no local model weights or native Nexus build.
+
+## Benchmarks
+
+Nexus and the baselines use C programs located under the repository's root `benchmarks/` directory. Place the desired benchmark collection in this directory, preserving its structure and any required supporting files.
+
+- **Demo:** Analyze a single C program specified by its path.
+- **Full:** Analyze all C programs under `benchmarks/`, recursively, excluding generated directories. The number of benchmarks is not fixed.
+
+Set the following variable to an existing C file for the demo commands:
+
+```bash
+DEMO="$(find benchmarks -type f -name '*.c' -not -path '*/generated/*' -print -quit)"
+echo "$DEMO"
+```
+
+Alternatively, assign the path of any desired C program to `DEMO`. A demonstration using a file outside `benchmarks/` treats that file as a standalone input.
+
+## Nexus Execution
+
+Nexus is executed through `run_Nexus.sh`, which supports model selection, repeated runs, syntactic and semantic refinement limits, benchmark timeouts, demo and full execution, resuming, and overwriting results.
+
+```text
+bash run_Nexus.sh \
+    --models MODEL:COUNT [MODEL:COUNT ...] \
+    --syntactic-refinements N \
+    --semantic-refinements N \
+    --timeout SECONDS \
+    (--demo PATH | --full) \
+    (--resume | --overwrite) \
+    [--budget USD]
+```
+
+Arguments:
+
+- `--models`: Model IDs and corresponding run counts. For example, `gpt-oss-120b:3` requests three independent runs (Run1, Run2, and Run3). List each model ID and run count explicitly. There is no execution shortcut or default run count. Commercial selections incur API charges.
+- `--syntactic-refinements`: Maximum number of syntactic refinement attempts per target loop.
+- `--semantic-refinements`: Maximum number of semantic refinement attempts per target loop.
+- `--timeout`: Analysis timeout per benchmark, in seconds.
+- `--demo`: Path to the single C program to analyze.
+- `--full`: Analyze all C programs under `benchmarks/`.
+- `--resume`: Skip completed runs and continue incomplete runs, or start missing runs.
+- `--overwrite`: Delete the selected previous runs and execute them again.
+- `--budget`: Optional cumulative estimated spending limit in USD for selections containing commercial models.
+- `--help`: Display the execution options.
+
+Specify all refinement limits and timeouts explicitly; run counts are required as part of every model/tool selection. Refinement limits may be zero. Choose exactly one of `--demo` and `--full`, and exactly one of `--resume` and `--overwrite`. The model IDs and their run counts determine the execution order. All runs execute sequentially, one benchmark at a time.
+
+### Demo Run
+
+To run Nexus on a single C program using GPT-OSS-20B:
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-oss-20b:1 \
+    --syntactic-refinements 10 \
+    --semantic-refinements 10 \
+    --timeout 600 \
+    --demo "$DEMO" --resume
+```
+
+To run the same demo using the three smaller local models:
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-oss-20b:1 qwen3-8b:1 codellama-7b-instruct:1 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --demo "$DEMO" --resume
+```
+
+The model selection can also be replaced with any of the larger, commercial, or combined model selections below. Demo uses the same analysis as Full, but on one program, with results stored separately.
+
+### Full Run
+
+To run one model three times:
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-oss-120b:3 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --resume
+```
+
+To run the three smaller local models once each:
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-oss-20b:1 qwen3-8b:1 codellama-7b-instruct:1 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --resume
+```
+
+To run the three larger local models once each:
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-oss-120b:1 qwen3-32b:1 llama-3.3-70b-instruct:1 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --resume
+```
+
+To run all six local models:
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-oss-20b:1 qwen3-8b:1 codellama-7b-instruct:1 \
+             gpt-oss-120b:1 qwen3-32b:1 llama-3.3-70b-instruct:1 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --resume
+```
+
+To run the three commercial models (billable API requests):
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-6.1-terra:1 gpt-6.2-sol:1 gpt-6.3-astra:1 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --resume
+```
+
+To run a local and a commercial model in the same command:
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-oss-20b:1 gpt-6.2-sol:1 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --resume
+```
+
+To run all nine local and commercial models once each (including billable API requests):
+
+```bash
+bash run_Nexus.sh \
+    --models gpt-oss-20b:1 qwen3-8b:1 codellama-7b-instruct:1 \
+             gpt-oss-120b:1 qwen3-32b:1 llama-3.3-70b-instruct:1 \
+             gpt-6.1-terra:1 gpt-6.2-sol:1 gpt-6.3-astra:1 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --resume
+```
+
+To run every listed model three times, change each `:1` to `:3` (27 sequential runs). Models run in the order listed, and each model's selected runs complete before the next model starts. Ensure the local models are installed and that the hardware can load them; configure an authorized API key before selecting commercial models.
+
+To perform a demo with any of these selections, replace `--full` with `--demo "$DEMO"`. Adjust the run counts and analysis settings as needed. The `all` option is available only for installation, not execution. Every execution must name its models and run counts explicitly.
+
+### Monitor Nexus Execution
+
+From another terminal in the same repository, use the following commands to check the latest demo or full execution:
+
+```bash
+bash run_Nexus.sh --demo "$DEMO" --status
+bash run_Nexus.sh --full --status
+```
+
+To refresh the status every two seconds on Linux:
+
+```bash
+watch -n 2 -x bash run_Nexus.sh --demo "$DEMO" --status
+watch -n 2 -x bash run_Nexus.sh --full --status
+```
+
+The execution terminal already displays each benchmark as it starts and its verdict and runtime after the result is committed. Use the status commands in a second terminal for a progress summary.
+
+For demo monitoring, set `DEMO` in the second terminal to the same program path used in the execution terminal.
+
+## Baseline Execution
+
+Baseline tools are executed through `run_baselines.sh`, which supports tool selection, model selection for LLM-based tools, repeated runs, benchmark timeouts, demo and full execution, resuming, and overwriting results.
+
+```text
+bash run_baselines.sh \
+    --tools TOOL[:MODEL]:COUNT [TOOL[:MODEL]:COUNT ...] \
+    --timeout SECONDS \
+    (--demo PATH | --full) \
+    (--resume | --overwrite) \
+    [--budget USD]
+```
+
+Arguments:
+
+- `--tools`: Baseline tools, associated models (for LLM-based tools), and run counts. Use `TOOL:MODEL:COUNT` for RAINFALL and Loopy, and `TOOL:COUNT` for non-LLM-based tools. List every desired tool–model configuration and its run count explicitly. Commercial selections incur API charges.
+- `--timeout`: Analysis timeout per benchmark, in seconds.
+- `--demo`: Path to the single C program to analyze.
+- `--full`: Analyze all C programs under `benchmarks/`.
+- `--resume`: Skip completed runs and continue incomplete runs, or start missing runs.
+- `--overwrite`: Delete the selected previous runs and execute them again.
+- `--budget`: Optional cumulative estimated spending limit in USD for selections containing commercial LLM-based runs.
+- `--help`: Display the execution options.
+
+For example, `Loopy:gpt-oss-20b:3` requests three Loopy runs using GPT-OSS-20B, whereas `Athena:3` requests three Athena runs without an LLM. Baselines preserve their original algorithms and internal refinement settings; Nexus-specific refinement limits do not apply. All combinations and repetitions execute sequentially. Explicitly list the desired tool–model combinations and run counts; `all` is installation-only.
+
+### Demo Run
+
+To run one LLM-based and one non-LLM-based baseline on a single C program:
+
+```bash
+bash run_baselines.sh \
+    --tools Loopy:gpt-oss-20b:1 Athena:1 \
+    --timeout 600 --demo "$DEMO" --resume
+```
+
+To run all baseline tools, using the three smaller local models for RAINFALL and Loopy:
+
+```bash
+bash run_baselines.sh \
+    --tools RAINFALL:gpt-oss-20b:1 RAINFALL:qwen3-8b:1 RAINFALL:codellama-7b-instruct:1 \
+            Loopy:gpt-oss-20b:1 Loopy:qwen3-8b:1 Loopy:codellama-7b-instruct:1 \
+            Athena:1 MuVal:1 UAutomizer:1 AProVE:1 CPAchecker:1 2LS:1 PROTON:1 \
+    --timeout 600 --demo "$DEMO" --resume
+```
+
+This runs thirteen tool–model configurations on the selected program. Any of the Full selections below can also be executed in Demo mode.
+
+### Full Run
+
+To run a specific baseline twice:
+
+```bash
+bash run_baselines.sh \
+    --tools Loopy:gpt-oss-20b:2 \
+    --timeout 600 --full --resume
+```
+
+To run all non-LLM-based baselines:
+
+```bash
+bash run_baselines.sh \
+    --tools Athena:1 MuVal:1 UAutomizer:1 AProVE:1 CPAchecker:1 2LS:1 PROTON:1 \
+    --timeout 600 --full --resume
+```
+
+To run all baselines with the three smaller local models:
+
+```bash
+bash run_baselines.sh \
+    --tools RAINFALL:gpt-oss-20b:1 RAINFALL:qwen3-8b:1 RAINFALL:codellama-7b-instruct:1 \
+            Loopy:gpt-oss-20b:1 Loopy:qwen3-8b:1 Loopy:codellama-7b-instruct:1 \
+            Athena:1 MuVal:1 UAutomizer:1 AProVE:1 CPAchecker:1 2LS:1 PROTON:1 \
+    --timeout 600 --full --resume
+```
+
+To run all baselines with the three larger local models:
+
+```bash
+bash run_baselines.sh \
+    --tools RAINFALL:gpt-oss-120b:1 RAINFALL:qwen3-32b:1 RAINFALL:llama-3.3-70b-instruct:1 \
+            Loopy:gpt-oss-120b:1 Loopy:qwen3-32b:1 Loopy:llama-3.3-70b-instruct:1 \
+            Athena:1 MuVal:1 UAutomizer:1 AProVE:1 CPAchecker:1 2LS:1 PROTON:1 \
+    --timeout 600 --full --resume
+```
+
+To run all baselines with all six local models:
+
+```bash
+bash run_baselines.sh \
+    --tools RAINFALL:gpt-oss-20b:1 RAINFALL:qwen3-8b:1 RAINFALL:codellama-7b-instruct:1 \
+            RAINFALL:gpt-oss-120b:1 RAINFALL:qwen3-32b:1 RAINFALL:llama-3.3-70b-instruct:1 \
+            Loopy:gpt-oss-20b:1 Loopy:qwen3-8b:1 Loopy:codellama-7b-instruct:1 \
+            Loopy:gpt-oss-120b:1 Loopy:qwen3-32b:1 Loopy:llama-3.3-70b-instruct:1 \
+            Athena:1 MuVal:1 UAutomizer:1 AProVE:1 CPAchecker:1 2LS:1 PROTON:1 \
+    --timeout 600 --full --resume
+```
+
+To run all baselines with the three commercial models (billable API requests):
+
+```bash
+bash run_baselines.sh \
+    --tools RAINFALL:gpt-6.1-terra:1 RAINFALL:gpt-6.2-sol:1 RAINFALL:gpt-6.3-astra:1 \
+            Loopy:gpt-6.1-terra:1 Loopy:gpt-6.2-sol:1 Loopy:gpt-6.3-astra:1 \
+            Athena:1 MuVal:1 UAutomizer:1 AProVE:1 CPAchecker:1 2LS:1 PROTON:1 \
+    --timeout 600 --full --resume
+```
+
+To run one LLM-based baseline with both a local model and a commercial model:
+
+```bash
+bash run_baselines.sh \
+    --tools Loopy:gpt-oss-20b:1 Loopy:gpt-6.2-sol:1 \
+    --timeout 600 --full --resume
+```
+
+To run only Loopy with all nine local and commercial models (including billable API requests):
+
+```bash
+bash run_baselines.sh \
+    --tools Loopy:gpt-oss-20b:1 Loopy:qwen3-8b:1 Loopy:codellama-7b-instruct:1 \
+            Loopy:gpt-oss-120b:1 Loopy:qwen3-32b:1 Loopy:llama-3.3-70b-instruct:1 \
+            Loopy:gpt-6.1-terra:1 Loopy:gpt-6.2-sol:1 Loopy:gpt-6.3-astra:1 \
+    --timeout 600 --full --resume
+```
+
+To run all baseline tools with every applicable local and commercial model (including billable API requests):
+
+```bash
+bash run_baselines.sh \
+    --tools RAINFALL:gpt-oss-20b:1 RAINFALL:qwen3-8b:1 RAINFALL:codellama-7b-instruct:1 \
+            RAINFALL:gpt-oss-120b:1 RAINFALL:qwen3-32b:1 RAINFALL:llama-3.3-70b-instruct:1 \
+            RAINFALL:gpt-6.1-terra:1 RAINFALL:gpt-6.2-sol:1 RAINFALL:gpt-6.3-astra:1 \
+            Loopy:gpt-oss-20b:1 Loopy:qwen3-8b:1 Loopy:codellama-7b-instruct:1 \
+            Loopy:gpt-oss-120b:1 Loopy:qwen3-32b:1 Loopy:llama-3.3-70b-instruct:1 \
+            Loopy:gpt-6.1-terra:1 Loopy:gpt-6.2-sol:1 Loopy:gpt-6.3-astra:1 \
+            Athena:1 MuVal:1 UAutomizer:1 AProVE:1 CPAchecker:1 2LS:1 PROTON:1 \
+    --timeout 600 --full --resume
+```
+
+The six-local-model selection includes nineteen configurations (twelve LLM-based combinations and seven non-LLM-based tools). The combined local and commercial selection above includes twenty-five configurations. RAINFALL finishes its selected models and runs before Loopy, followed by the seven non-LLM-based tools in the listed order. Non-LLM-based tools run once for each requested repetition, not once per model. Change every `:1` to `:3` for three repetitions of each configuration (75 sequential runs).
+
+To execute the examples in Demo mode, replace `--full` with `--demo "$DEMO"`. Use `--budget USD` if a commercial selection should have an optional estimated spending limit.
+
+### Monitor Baseline Execution
+
+From another terminal in the same repository, check the latest demo or full execution:
+
+```bash
+bash run_baselines.sh --demo "$DEMO" --status
+bash run_baselines.sh --full --status
+```
+
+To refresh the status every two seconds:
+
+```bash
+watch -n 2 -x bash run_baselines.sh --demo "$DEMO" --status
+watch -n 2 -x bash run_baselines.sh --full --status
+```
+
+The execution terminal already displays individual benchmark progress. For demo monitoring, set `DEMO` in the second terminal to the same program path used in the execution terminal.
+
+### Execution Output and Status
+
+The execution terminal displays the mode, analysis settings, and current tool, model (if applicable), and run. Each benchmark is identified by its relative path and position in the run. In an interactive terminal the final verdict and runtime are appended to the start line; when output is redirected, start and completion are printed on separate lines. A run summary is printed after all its results are verified and committed.
+
+Example Nexus execution output:
+
+```text
+Nexus | Full | Resume
+Syntactic: 10 | Semantic: 10 | Timeout: 600 s
+888 benchmarks per run | 3 sequential runs
+
+=== Nexus | gpt-oss-120b | Run1 | Selection 1/3 ===
+[001/888] suite/example1.c ... terminating | runtime: 12.350 s
+[002/888] suite/example2.c ... non-terminating | runtime: 8.420 s
+[003/888] suite/example3.c ...
+```
+
+Example baseline execution output:
+
+```text
+Baselines | Full | Resume
+Timeout: 600 s
+888 benchmarks per run | 3 sequential runs
+
+=== Loopy | gpt-oss-120b | Run1 | Selection 1/3 ===
+[001/888] suite/example1.c ... terminating | runtime: 21.800 s
+```
+
+Non-LLM-based tools omit the model name in terminal output. Runtime is the time reported by the tool, converted from milliseconds to seconds; unavailable runtime is shown as `n/a`. The configured timeout is not substituted for a measured runtime. Run elapsed time is wall-clock time for the current invocation, not cumulative benchmark runtime across prior resumed invocations. Equivalent baseline verdicts such as YES/TRUE and NO/FALSE are displayed as terminating and non-terminating; the original verdicts and runtime values remain unchanged in the Excel files and diagnostic logs. Unsupported or unrecognized verdicts are reported separately.
+
+To inspect the latest execution, use `--status` with `--full` or the same `--demo PATH` as the original command. Status includes overall and per-run progress, run state, the five verdict counts under every selected run, the current or last uncommitted benchmark (when available) underneath its own run, and the workbook path. Counts reflect committed results and are refreshed independently for each run; unstarted runs display zero counts. For commercial selections, estimated spending for the selected runs is shown in status and at run completion; it is not the provider's invoice.
+
+Example status output:
+
+```text
+Nexus | Full | RUNNING
+Syntactic: 10 | Semantic: 10 | Timeout: 600 s
+Overall: [##########----------] 1364/2664 (51.2%) | Verified runs: 1/3
+
+Nexus | gpt-oss-120b | Run1  [####################] 888/888 (100.0%)  COMPLETED
+  terminating: 576 | non-terminating: 200 | unknown: 86 | timeout: 25 | error: 1
+Nexus | gpt-oss-120b | Run2  [##########----------] 476/888 (53.6%)  RUNNING
+  terminating: 320 | non-terminating: 120 | unknown: 30 | timeout: 5 | error: 1
+  Current benchmark: suite/example477.c
+Nexus | gpt-oss-120b | Run3  [--------------------] 0/888 (0.0%)  PENDING
+  terminating: 0 | non-terminating: 0 | unknown: 0 | timeout: 0 | error: 0
+
+Results: /path/to/Nexus/full_results/results_Nexus.xlsx
+```
+
+The examples are illustrative. The denominator is the actual number of selected programs (one for each demo run). Progress reflects committed results, not correctness. The status command is read-only and does not start inference, acquire the execution lock, or modify the results. A pending program is identified as the current benchmark only when the controller is verified to be active; otherwise it is identified as last started/uncommitted. Status can be inspected after completion or interruption. If a long selection does not fit the watch terminal, enlarge it or run the one-shot status command to see the entire list. Press Ctrl+C in the monitoring terminal to stop `watch` without affecting the experiment.
+
+## Resume and Overwrite
+
+Both Nexus and baseline execution support two behaviors:
+
+- **Resume:** Preserve committed results and continue incomplete runs. The requested count is the target total number of runs, not the number of additional runs. If Run1 and Run2 are completed and Run3 is incomplete, a request for three runs continues Run3. A request for five runs completes Run3 and then executes Run4 and Run5.
+- **Overwrite:** Delete the selected run directories, result sheets, logs, and checkpoints, and execute the selected runs from the beginning. Results belonging to other tools, models, settings, modes, demo inputs, or higher unselected run numbers are preserved.
+
+To resume or extend existing Nexus runs:
+
+```bash
+bash run_Nexus.sh --models gpt-oss-120b:5 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --resume
+```
+
+To overwrite the first three Nexus runs for the selected model and configuration:
+
+```bash
+bash run_Nexus.sh --models gpt-oss-120b:3 \
+    --syntactic-refinements 10 --semantic-refinements 10 --timeout 600 \
+    --full --overwrite
+```
+
+To resume three Loopy runs:
+
+```bash
+bash run_baselines.sh --tools Loopy:gpt-oss-120b:3 \
+    --timeout 600 --full --resume
+```
+
+To overwrite two Loopy runs:
+
+```bash
+bash run_baselines.sh --tools Loopy:gpt-oss-120b:2 \
+    --timeout 600 --full --overwrite
+```
+
+For Demo, use the same program path and replace `--full` with `--demo "$DEMO"`.
+
+Use `--resume` on the first execution as well as after an interruption. Committed verdicts, including unknown, timeout, and error, are not repeated. An uncommitted benchmark may be retried after interruption. Resume requires matching input, build, script, model, and relevant execution identities; preserve the original version to resume older experiments. Back up selected results before using the destructive `--overwrite` option.
+
+To stop an execution, press Ctrl+C in the **execution terminal**; the controller requests a stop at the benchmark/checkpoint boundary. Wait for it to exit before starting a different execution. Do not remove controller lock files to bypass an active run.
+
+For paid runs, the optional `--budget` covers recorded selected-run cost estimates, including previous attempts on resume. Nexus checks the estimate between benchmarks; the paid baseline transport also checks request reservations. In-flight or unrecorded requests and other expenses can make actual costs differ from the estimate. Overwriting does not refund previous charges.
+
+## Output Structure
+
+Demo and Full executions write separate result directories. Nexus and baseline results each have a shared Excel workbook per mode. Local and commercial models use the same structure.
+
+```text
+demo_results/
+    results_Nexus.xlsx
+    results_Nexus/
+        <model>/<syntactic>_<semantic>_<timeout>/Demo_<path-id>/Run1/
+    results_baselines.xlsx
+    results_baselines/
+        <llm-tool>/<model>/<timeout>/Demo_<path-id>/Run1/
+        <non-llm-tool>/<timeout>/Demo_<path-id>/Run1/
+
+full_results/
+    results_Nexus.xlsx
+    results_Nexus/
+        <model>/<syntactic>_<semantic>_<timeout>/Run1/
+        <model>/<syntactic>_<semantic>_<timeout>/Run2/
+    results_baselines.xlsx
+    results_baselines/
+        <llm-tool>/<model>/<timeout>/Run1/
+        <non-llm-tool>/<timeout>/Run1/
+```
+
+For example:
+
+```text
+full_results/
+    results_Nexus.xlsx
+    results_Nexus/
+        gpt-oss-120b/10_10_600/Run1/
+        gpt-6.3-astra/10_10_600/Run1/
+    results_baselines.xlsx
+    results_baselines/
+        Loopy/gpt-oss-120b/600/Run1/
+        RAINFALL/gpt-6.2-sol/600/Run1/
+        Athena/600/Run1/
+```
+
+Model directories use the full lowercase model IDs. Non-LLM-based baselines do not have a model directory. Demo directories use a stable 24-character hash of the program path to distinguish demo programs.
+
+### Excel Workbooks
+
+Each independent run is recorded in its own worksheet. New worksheets use the following fixed model aliases; the full model IDs remain in the command line, result paths, and index.
+
+| Model ID | Worksheet alias |
 | --- | --- |
-| `NEXUS_PORT` | Local vLLM port (default: 8000) |
-| `NEXUS_BIN` | Alternative Nexus executable path; the binary must retain the expected project directory layout |
-| `NEXUS_TENSOR_PARALLEL_SIZE` | Override tensor parallel size for non-GPT local models |
-| `NEXUS_MAX_MODEL_LEN` | Override context length for non-GPT local models |
-| `NEXUS_STRUCTURED_OUTPUT_BACKEND` | `auto`, `xgrammar`, or `guidance` for non-GPT local models |
-| `NEXUS_DISABLE_JSON_WHITESPACE` | `0` or `1` for non-GPT local models; `1` requires an explicit XGrammar or Guidance backend |
-| `NEXUS_MAX_OUTPUT_TOKENS` | Optional positive completion-token limit for non-GPT local models |
-| `NEXUS_DEBUG_GPT` | Set to `1` to enable additional GPT-OSS diagnostics for a diagnostic run |
+| `gpt-oss-20b` | `oss20b` |
+| `gpt-oss-120b` | `oss120b` |
+| `qwen3-8b` | `qwen8b` |
+| `qwen3-32b` | `qwen32b` |
+| `codellama-7b-instruct` | `codell7b` |
+| `llama-3.3-70b-instruct` | `llama70b` |
+| `gpt-6.1-terra` | `gpt61` |
+| `gpt-6.2-sol` | `gpt62` |
+| `gpt-6.3-astra` | `gpt63` |
 
-The runner deliberately ignores the backend, compact JSON, token-limit, context-length, and tensor-parallel overrides for GPT-OSS to preserve its original inference and launch settings. GPT diagnostic logging is off by default. Keep inference settings fixed when comparing experimental repetitions.
+| Mode / tool | Example worksheet |
+| --- | --- |
+| Nexus Full | `oss120b_10_10_600_Run1` |
+| Nexus Full, commercial | `gpt63_10_10_600_Run1` |
+| Nexus Demo | `oss120b_10_10_600_Da3b7c9_Run1` |
+| LLM baseline Full | `Loopy_qwen8b_600_Run1` |
+| LLM baseline Demo | `Loopy_gpt62_600_Da3b7c9_Run1` |
+| Non-LLM baseline Full | `Athena_600_Run1` |
+| Non-LLM baseline Demo | `Athena_600_Da3b7c9_Run1` |
 
-## Running on a Slurm cluster
+The numeric settings and run number are retained whenever they fit Excel's 31-character worksheet limit. Demo worksheets use a short unique demo code (normally up to six characters) that may be shortened or changed to resolve a collision. Only exceptionally long configurations or naming conflicts require a compact digest suffix; the full identity remains in the index.
 
-The same `install_Nexus.sh` and `run_Nexus.sh` are used on workstations and clusters. Install the dependencies in an appropriate compute allocation, keep the project on storage visible to compute nodes, and run the local-model runner inside a GPU job. Use site-specific module names, partitions, memory, GPU requests and walltime limits. For example, a generic batch script might contain the following (adapt resources and environment activation to the site):
+The `Experiment_Index` worksheet is hidden whenever at least one result worksheet is visible. It records the complete tool name, model ID, refinement limits, timeout, run number, benchmark count, processed count, status, results path, input hash, execution mode, and demo path. It is required for Resume and scoped Overwrite; do not delete or edit it. To inspect the metadata, use Excel's **Unhide** command. If no result worksheet exists (for example, immediately after overwriting the only run), the index must remain visible until a result is committed.
 
-```bash
-#!/bin/bash
-#SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=128G
-#SBATCH --time=1-00:00:00
+Nexus sheets contain program-level and loop-level results, including ground truth, initial and final verdicts, initial semantic-check outcome, analysis times, synthesis calls, syntactic and semantic refinement calls, token counts, and costs. A program may occupy multiple rows when it contains multiple loops; count non-empty program-path entries to count processed programs.
 
-set -e
-# Load the site's required compiler/dependency environment here.
-cd "$SLURM_SUBMIT_DIR"
-bash run_Nexus.sh --resume --models gpt-oss-120b
-```
+Baseline sheets contain the benchmark path (`Program`), verdict (`Output`), and runtime in milliseconds (`Runtime (ms)`). Nexus reports terminating, non-terminating, unknown, timeout, and error; baseline tools retain their native verdict labels.
 
-Submit with `sbatch` after selecting a suitable GPU partition and GPU type. The model in this example requires adequate GPU memory, such as a single H200. For Llama-3.3-70B-Instruct, request two suitable GPUs on the same node. Use independent project directories for simultaneous jobs, or scheduler dependencies for jobs that share a workbook. Slurm allocations and model serving are separate from Nexus's per-program analysis timeout.
+### Generated Files
 
-### Optional HPC example: HCC Swan
-
-Researchers with access to the University of Nebraska's [Holland Computing Center](https://hcc.unl.edu/docs/) can use the included Swan profile. It is not a prerequisite for Nexus. The profile uses Anaconda 25.3, Clang/LLVM 18, GCC 14, and a Conda dependency environment under `$NRDSTOR/nexus-deps`, with model and Python caches under `$WORK` or `$NRDSTOR`. These module/toolchain versions reflect the environment used for the H200 pilot. If the cluster changes, adjust the profile or use the generic installation path. The automated installer and batch launcher should be validated with a short pilot before a production evaluation.
-
-From the login node, obtain a CPU allocation for installation and downloads:
-
-```bash
-srun --partition=batch --qos=short --nodes=1 --ntasks=1 \
-    --cpus-per-task=8 --mem=32G --time=03:00:00 --pty bash
-```
-
-In the allocation, clone or enter a project in shared working storage, then install:
-
-```bash
-cd "$WORK"
-git clone https://github.com/negarfathi/Nexus.git
-cd Nexus
-NEXUS_PLATFORM=swan bash install_Nexus.sh --models gpt-oss-120b Qwen3-32B
-```
-
-Omit `git clone` if the project is already present. The profile loads the modules, creates or reuses the Conda dependency environment, configures the GCC toolchain and Conda linker paths, builds Nexus, and installs the Python packages. It does not require `sudo` and defers GPU availability checks to execution. `NEXUS_PLATFORM=auto` (the default) detects typical Swan hostnames or the Swan cluster name. Optional site overrides: `NEXUS_SWAN_CONDA_ENV`, `NEXUS_SWAN_GCC_ROOT`, and standard cache environment variables.
-
-For a gated model, request access on Hugging Face and use a read token if required. For example, from the CPU allocation:
-
-```bash
-read -rsp 'Hugging Face token: ' HF_TOKEN; echo
-export HF_TOKEN
-NEXUS_PLATFORM=swan bash install_Nexus.sh --models-only --models Llama-3.3-70B-Instruct
-unset HF_TOKEN
-```
-
-Do not commit tokens, model weights, environments, caches, result files, or checkpoint directories. Exit the compute allocation after installation, then submit from the project's root on the login node:
-
-```bash
-bash run_Nexus_Swan.slurm --models \
-    gpt-oss-120b:3 Qwen3-32B:1 Llama-3.3-70B-Instruct:1 \
-    gpt-oss-20b:1 Qwen3-8B:1 CodeLlama-7B-Instruct:1
-```
-
-The launcher calls `sbatch` itself, requests one H200 and 128 GB RAM for GPT-OSS-120B or Qwen3-32B, two H200s and 256 GB RAM for Llama-3.3-70B-Instruct, and one L40S and 128 GB RAM for each smaller model by default. It requests eight CPU cores. These resource choices are starting configurations, not minimum requirements. The three large-model configurations have completed pilot tests. The launcher uses a project-wide Slurm `singleton` dependency and chains the jobs in each multi-job submission using `afterok`. With `--models MODEL:COUNT`, the count specifies the total number of repetitions for that model, not the number of new repetitions; jobs are submitted in model-major order (all repetitions of one model before the next).
-
-For an exact sequence of model/repetition pairs, use `--plan MODEL:RUN`. Run IDs are explicit, pairs must be unique, and entries are submitted in the given order. For example, a fresh four-model, three-repetition evaluation can use:
-
-```bash
-bash run_Nexus_Swan.slurm --plan \
-    gpt-oss-120b:1 gpt-oss-120b:2 gpt-oss-120b:3 \
-    gpt-oss-20b:1 gpt-oss-20b:2 gpt-oss-20b:3 \
-    Qwen3-32B:1 Llama-3.3-70B-Instruct:1 \
-    Qwen3-32B:2 Llama-3.3-70B-Instruct:2 \
-    Qwen3-32B:3 Llama-3.3-70B-Instruct:3
-```
-
-Both multi-job modes use resume mode: completed checkpoints are skipped, incomplete runs continue, and new runs start from scratch. To continue a partially completed experiment without revisiting an already processed repetition (including its retryable errors), explicitly omit that model/run pair from the plan. For example, use the plan above without `gpt-oss-120b:1` if Run1 has already been processed and its results are to be preserved. The launcher refuses to submit another plan or single job while this project's Slurm jobs are active. If a job fails, later dependent jobs are canceled by Slurm; after all jobs have ended, inspect the failure and submit the appropriate remaining pairs. Completed repetitions included in a resumed plan may still receive jobs that skip their checkpointed benchmarks and retry errors. To add just Run4, use `bash run_Nexus_Swan.slurm gpt-oss-120b --run 4`. Do not invoke it as `sbatch run_Nexus_Swan.slurm MODEL` or submit a nested job from a compute allocation.
-
-#### Reservation and GPU options
-
-- `NEXUS_SWAN_ALL_H200=0` (default) preserves the model-specific GPU mapping; `NEXUS_SWAN_ALL_H200=1` requests H200 for every model, preserving GPU counts and RAM requests.
-- `NEXUS_SWAN_RESERVATION` specifies an HCC-provided H200 reservation. The launcher adds `--reservation` only to H200 jobs; L40S jobs remain in the general queue unless overridden by external Slurm settings.
-- `NEXUS_SWAN_RESERVATION_TIME_MIN` optionally adds `--time-min` to reserved H200 jobs. This permits Slurm to shorten an allocation for backfill; it does not guarantee enough time to finish a repetition. Leave it unset to request the full walltime.
-- `NEXUS_SWAN_TIME` sets walltime (default seven days). For a pilot, use a shorter walltime, for example `NEXUS_SWAN_TIME=02:00:00 bash run_Nexus_Swan.slurm gpt-oss-120b` in a dedicated project with a small benchmark set.
-
-For an all-H200 reservation, set the following variables before submitting the desired plan (replace the placeholders with your actual allocation details):
-
-```bash
-unset SBATCH_RESERVATION SBATCH_TIME_MIN
-export NEXUS_SWAN_ALL_H200=1
-export SBATCH_ACCOUNT=YOUR_ACCOUNT
-export NEXUS_SWAN_RESERVATION=YOUR_RESERVATION
-export NEXUS_SWAN_TIME=7-00:00:00
-export NEXUS_SWAN_RESERVATION_TIME_MIN=02:00:00
-```
-
-Check the reservation, node resources and actual assigned walltime with `scontrol` and `squeue` before and after submitting. Ordinary shared GPU access does not require a dedicated reservation. For an interrupted Run2, use `bash run_Nexus_Swan.slurm gpt-oss-120b --run 2 --resume` after the project jobs have ended, retaining the same GPU and inference configuration. The seven-day walltime is a scheduler limit, not a predicted runtime. GPU changes may affect runtime and timeout-dependent outcomes; validate new model/GPU combinations before production use.
-
-#### Benchmark errors and job dependencies
-
-The analysis runner still returns a nonzero status when retryable benchmark errors remain. The Swan worker captures the runner's output and, for exit code 1 only, recognizes a fully processed **888-benchmark** repetition with recorded retryable errors if the following checks pass:
-
-- Exactly one model summary accounts for all 888 inputs (`completed + skipped + retryable_errors`) and reports at least one retryable error.
-- The expected model/run completion footer is present at the end of the captured output.
-- No in-flight workbook transaction (`.pending`) remains, and the expected `errors.tsv` and run result directory exist.
-- `results_Nexus.xlsx` passes ZIP integrity checks and contains the expected `<model-id>_RunN` worksheet.
-
-Only in that case does the worker convert the runner's exit code 1 to exit code 0, allowing the next `afterok` job to start. Other nonzero exit codes, output capture failures, or unsuccessful completion checks retain failure behavior. This exception is intentionally limited by the hard-coded count of 888 inputs; smaller pilot runs and collections with other input counts do not receive this special handling. The checks do not validate every worksheet row or establish the correctness of every verdict. A successful Slurm status can therefore coexist with benchmark errors: inspect `.nexus-checkpoints/<model-id>/RunN/errors.tsv`, the run log and the workbook when reporting results. Error benchmarks remain eligible for retry if the same repetition is explicitly resumed. No analysis algorithm, timeout, refinement limit, checkpoint format or inference configuration is changed by this worker-side policy. The full chained execution should be validated on Swan before relying on this policy for a new production evaluation.
-
-The launcher selects a local vLLM port from the Slurm job ID unless `NEXUS_PORT` is set. Monitor jobs with `squeue -u "$USER"`; batch logs are written to `slurm_logs/<job-id>-<model-id>-RunN.log`. Batch jobs continue independently of the submitting terminal. Download the results and checkpoint directory from shared storage when finished; cluster work storage may be subject to purge policies. See [HCC GPU job submission](https://hcc.unl.edu/docs/submitting_jobs/submitting_gpu_jobs/) and [partition limits](https://hcc.unl.edu/docs/submitting_jobs/partitions/).
-
-## Custom input usage
-
-Nexus can also analyze a single C program directly. This is useful for checking the software environment and model integration before running a full benchmark collection.
-
-### Local models
-
-Activate the Python environment and start one local vLLM server. Run the following commands from the project root, using the appropriate GPU allocation on a cluster.
-
-**GPT-OSS-20B:**
-
-```bash
-source .venv/bin/activate
-VLLM_USE_FLASHINFER_SAMPLER=0 vllm serve models/gpt-oss-20b \
-    --served-model-name gpt-oss-20b --reasoning-parser openai_gptoss \
-    --host 127.0.0.1 --port 8000
-```
-
-For GPT-OSS-120B, replace both occurrences of `gpt-oss-20b` with `gpt-oss-120b`.
-
-**Qwen3-8B:**
-
-```bash
-source .venv/bin/activate
-VLLM_USE_FLASHINFER_SAMPLER=0 vllm serve models/Qwen3-8B \
-    --served-model-name Qwen3-8B --reasoning-parser qwen3 \
-    --tensor-parallel-size 1 --structured-outputs-config.backend xgrammar \
-    --structured-outputs-config.disable_any_whitespace=true \
-    --host 127.0.0.1 --port 8000
-```
-
-For Qwen3-32B, replace both occurrences of `Qwen3-8B` with `Qwen3-32B`.
-
-**CodeLlama-7B-Instruct:**
-
-```bash
-source .venv/bin/activate
-VLLM_USE_FLASHINFER_SAMPLER=0 vllm serve models/CodeLlama-7B-Instruct \
-    --served-model-name CodeLlama-7B-Instruct --tensor-parallel-size 1 \
-    --structured-outputs-config.backend xgrammar \
-    --structured-outputs-config.disable_any_whitespace=true \
-    --host 127.0.0.1 --port 8000
-```
-
-For Llama-3.3-70B-Instruct, replace both occurrences of `CodeLlama-7B-Instruct` with `Llama-3.3-70B-Instruct` and set `--tensor-parallel-size 2` on two GPUs on the same node.
-
-After the server is ready, use another terminal on the same machine or compute node, from the project root:
-
-```bash
-VLLM_BASE_URL=http://127.0.0.1:8000 \
-./cmake-build-debug/Nexus /path/to/SourceCode.c \
-    llm-model=gpt-oss-20b \
-    max-syntactic-refinements=10 \
-    max-semantic-refinements=10 \
-    timeout=600
-```
-
-Replace `llm-model` with the ID served by vLLM. Direct executable calls retain the original unnumbered model worksheet unless an optional final `run-id=N` argument is supplied. Direct calls do not create runner checkpoints or copy inputs; use the runner for independent repetitions and do not write to the same workbook concurrently. For manual Qwen or Llama runs, set `NEXUS_STRUCTURED_OUTPUT_BACKEND=xgrammar` and `NEXUS_DISABLE_JSON_WHITESPACE=1` in the Nexus client environment as well, so the diagnostic log records the matching server settings. These variables configure the server through the runner, but do not reconfigure a manually launched server. Leave `NEXUS_MAX_OUTPUT_TOKENS` unset to use the default completion budget. The model-specific request settings are applied by the C++ implementation. Stop the server when finished.
-
-The command-line arguments specify the input program, model, maximum syntactic and semantic refinement counts, and analysis timeout in seconds. Each direct invocation recreates the `generated/` directory next to the input program; preserve previous artifacts before rerunning.
-
-### OpenAI API model
-
-The existing OpenAI API integration uses the model identifier `gpt-5.6-terra`. Set `OPENAI_API_KEY` securely and run:
-
-```bash
-./cmake-build-debug/Nexus /path/to/SourceCode.c \
-    llm-model=gpt-5.6-terra \
-    max-syntactic-refinements=10 \
-    max-semantic-refinements=10 \
-    timeout=600
-```
-
-A local vLLM server is not required. Access to the configured API model must be available to the account; this backend is separate from the six local-model experiments.
-
-## Output
-
-### Generated program artifacts
-
-Nexus creates a `generated/` directory next to each analyzed C file:
+Nexus preserves the input snapshot and generated analysis artifacts for each run. The generated files include:
 
 ```text
 generated/
@@ -392,75 +710,27 @@ generated/
         <loop-id>_vllm_responses.txt
 ```
 
-Artifacts are created as the corresponding analysis stages are reached. The `llm_debug/` directory contains a separate text file per loop for vLLM request and response diagnostics, including raw responses, timing, token usage, finish reasons, and HTTP/transport errors when available. All requests for that loop are appended to the same file. Diagnostics are enabled for Qwen and Llama by default and disabled for GPT-OSS unless `NEXUS_DEBUG_GPT=1` is set. They are not used as prompts or refinement feedback and do not change the candidate parser or validator.
+Files appear as the corresponding analysis stages are reached. The run directories additionally contain logs, artifacts, manifests, checkpoints, and available usage records. Execution start, completion, and interruption events are retained in a hidden selection event log in the corresponding mode directory. Detailed tool and inference logs remain in each run directory.
 
-### Full-run results
+## Inference Configuration
 
-The batch runner stores the copied benchmarks and generated artifacts separately for each selected model and repetition:
+Local models use the same Nexus prompts, candidate grammar, JSON Schema, parser, validator, and refinement algorithms. Model-specific generation settings are selected automatically.
 
-```text
-results_Nexus/
-    <model-id>/
-        RunN/
-            <benchmark hierarchy and generated artifacts>
-            vllm.log
-```
+| Setting | GPT-OSS | Qwen3 | CodeLlama / Llama 3.3 |
+| --- | --- | --- | --- |
+| Structured-output backend | Auto | XGrammar | XGrammar |
+| Compact JSON | Not enforced | Enabled | Enabled |
+| Explicit completion-token limit | None | None | None |
+| Reasoning | Medium | Thinking enabled | Model default |
+| Reasoning parser | `openai_gptoss` | `qwen3` | None |
+| Sampling | Original defaults | Temperature 0.6, top-p 0.95, top-k 20, min-p 0.0 | Model defaults |
 
-Each model/repetition has its own server log. A resume that restarts the server preserves the previous log with a timestamped suffix. Slurm launcher logs are separate in `slurm_logs/`. Completion checkpoints and retryable error history are stored in `.nexus-checkpoints/<model-id>/RunN/`; the in-flight workbook transaction remains shared at the checkpoint root.
+Commercial Nexus models use medium reasoning and the API-compatible Structured Outputs schema. Local models use vLLM. Llama-3.3-70B-Instruct uses two GPUs by default; the other local models use one GPU by default. LLM-based baselines retain their respective native analysis pipelines. For local LLM-based baselines, every request shares the benchmark timeout specified on the command line. Before generation, the loaded vLLM server tokenizes the chat input and reports its actual context length. The requested output cap is at most 30,000 tokens and is reduced only when necessary to fit the remaining context. The input is never truncated; a prompt that leaves no generation space is reported as an explicit failure. Requested and effective completion limits are recorded in the local request artifact; local HTTP rejection details are retained in `local_http_errors.jsonl`. Commercial transports are unchanged. When the outer benchmark timeout is reached, the result is recorded as a timeout and the queue continues. Early transport failures and other infrastructure errors stop the queue without committing the affected benchmark. The controller waits for its local model server to release the listening port before loading another model and never terminates an unrelated server.
 
-### Excel summary
+## Reproducibility
 
-Nexus records evaluation results in `results_Nexus.xlsx` at the project root. The workbook contains a separate worksheet for each evaluated model and run (for example, `gpt-oss-120b_Run2`). All 52 columns remain unchanged. Recorded metrics include program paths, loop counts, initial and final verdicts, analysis times, synthesis and refinement calls, LLM latency, input/output token usage, and cost fields.
+All experiments execute sequentially with explicit model/tool selections, run counts, and analysis settings. A completed run indicates that all selected programs have been processed, not that all verdicts are correct. Runtime and inference behavior may vary across machines and repeated executions.
 
-The final verdict is `terminating`, `non-terminating`, `unknown`, `timeout`, or `error`. Runtime and model outputs may vary across machines and repetitions. Token usage for interrupted or timed-out requests may be unavailable when the server does not return a completed response. Ground-truth fields in the current recorder may be blank; use the benchmark metadata to determine the expected verdict when evaluating accuracy. Do not interpret `unknown` as a proof of the opposite verdict.
+Record the source revision, input collection, model snapshots, Docker image IDs, dependency versions, analysis settings, and hardware. Preserve the entire results directory (including hidden checkpoints and queue/log files) to resume an experiment. Do not modify an active workbook or replace the active runner. A change to the runner or build identity can prevent resuming a previous run. Only explicitly supported presentation-only predecessor runner hashes may be accepted when all other checkpoint identity fields still match. The runtime/transport updates change the execution identity: preserve older results and the original source version, and use a fresh results directory or an explicit scoped Overwrite when switching between those runtime versions. The per-run status display update is presentation-only and accepts the exact preceding runner hash if all other identity fields match. Existing results retain their original paths and sheet names on Resume; newly created runs and explicit scoped Overwrite use the compact layout and aliases. Never manually rename existing run folders or worksheets: their manifests, input paths and index entries must remain consistent. If old and new folders exist for the same run, the controller stops rather than guessing. Older or modified runners retain the original strict identity check. Do not commit model weights, API keys, environments, generated CMake build directories, generated results, installation logs (`.install_logs/`), or private HPC scripts.
 
-### Copy results from a remote machine
-
-After the relevant jobs finish, copy `results_Nexus.xlsx`, `results_Nexus/`, `.nexus-checkpoints/`, and (if used) `slurm_logs/` to a durable backup. For example, from a remote project directory:
-
-```bash
-tar -czf nexus-results.tar.gz results_Nexus.xlsx results_Nexus .nexus-checkpoints
-```
-
-Then from the local computer, using the actual account, host and remote project path:
-
-```bash
-scp user@cluster.example.edu:/path/to/Nexus/nexus-results.tar.gz .
-```
-
-Do not archive or transfer the large `models/` directory or `.venv/` unless needed. Keep code, model revisions and configuration information for reproducibility.
-
-## Baseline evaluation
-
-The repository also includes support for the termination-analysis baselines used for comparison:
-
-- [Athena](https://github.com/negarfathi/Athena)
-- [Proton](https://github.com/kumarmadhukar/term/tree/main/proton)
-- [UAutomizer](https://www.ultimate-pa.org/automizer/)
-- [AProVE](https://aprove.informatik.rwth-aachen.de/)
-- [CPAchecker](https://cpachecker.sosy-lab.org/)
-- [2LS](https://github.com/diffblue/2LS)
-
-Install and run the baselines separately from Nexus:
-
-```bash
-bash install_baselines.sh
-bash run_baselines.sh
-```
-
-The baseline scripts use the `baselines/` directory, Docker-based environments where required, and Python with `openpyxl` for result recording. Results are written to `results_baselines/` and `results_baselines.xlsx`. The baseline setup is separate from the local LLM evaluation.
-
-### Independent Swan workspaces and opportunistic GPU access
-
-To run independent model chains concurrently, use a separate **physical project directory** for each chain. The runner and launcher deliberately retain project-local locks and `singleton`/`afterok` dependencies. These serialize jobs within one project, not across different canonical project paths. A single workbook must never have multiple writers.
-
-Each workspace needs its own `run_Nexus.sh`, launcher, candidate grammar, **physical copy of the installed Linux executable** at `cmake-build-debug/Nexus`, and benchmark tree (including supporting files; exclude `generated` directories). Do not link the executable to another project: the C++ program derives its workbook location from its canonical executable path. `models/` and `.venv/` may point to an existing installation if it remains immutable for the entire evaluation; do not reinstall, rebuild, or update packages/models in that installation while any workspace uses them. Keep each workspace's `results_Nexus`, workbook, checkpoint directory and logs separate. Use a fresh workspace for a new chain, not a relocated checkpoint: the experiment identity includes the canonical project path and input paths. Do not edit `run_Nexus.sh` or benchmark inputs during a resumable run. A copy of the source is not needed to run an already-built executable; ensure its dynamic libraries and embedded toolchain paths remain available on compute nodes.
-
-The launcher accepts `NEXUS_SWAN_PARTITION=gpu` (default) or `NEXUS_SWAN_PARTITION=guest_gpu`. Guest mode requires resume (`--plan`, `--models`, or explicit `--resume`), requests `--requeue`, and rejects reservation/time-min overrides. Logs are appended across attempts rather than overwritten. The previous 888-benchmark error-handling policy remains unchanged. HCC documents that guest jobs may be killed and restarted when owners reclaim their nodes; verify recovery on a disposable small input set before production. See https://hcc.unl.edu/docs/submitting_jobs/partitions/ and https://hcc.unl.edu/docs/submitting_jobs/partitions/swan_available_partitions/ . The exact GPU availability, queue time and preemption frequency are not guaranteed. Prefer `gpu` for uninterrupted general access where available; use `NEXUS_SWAN_ALL_H200=1` to preserve H200 across repetitions. For a reserved chain, use `gpu` with a valid reservation and account. Clear inherited `SBATCH_RESERVATION`, `SBATCH_TIME_MIN` and other conflicting `SBATCH_*` variables before submission. Keep vLLM's job-derived port; avoid a globally fixed `NEXUS_PORT`. Use per-workspace compilation caches if necessary to isolate concurrent jobs.
-
-In each workspace, submit only its intended model/run pairs, e.g. `bash run_Nexus_Swan.slurm --plan Qwen3-32B:1 Qwen3-32B:2 Qwen3-32B:3`. Each chain advances independently after success. If interrupted and all jobs for that workspace have ended, inspect `sacct`, the most recent log, and the workbook; resubmit only unfinished and unstarted run IDs from the **same** workspace, with the same settings. Requeue may repeat an in-flight benchmark; appended `Runtime:`/`Verdict:` lines are not a unique benchmark count. Use checkpoint markers and verified workbook program paths instead. Report benchmark-level timeouts/errors separately from Slurm job state and record hardware, requeues and elapsed time. Archive the independent workbooks, results, checkpoints and logs and combine copies offline for analysis; do not merge live workbooks. No algorithm, refinement limits, timeout, model weights, or inference settings are intentionally changed by the launcher partition option. Live parallel execution and preemption recovery must still be validated on the target system.
-
-
-### Two independent chains on one reserved H200 node
-
-A reservation of a node containing two H200 devices can accommodate two one-GPU jobs when Slurm permits the allocation and CPU/RAM requirements fit. Use separate physical workspaces as described above. Submit both chains with `NEXUS_SWAN_PARTITION=gpu`, `NEXUS_SWAN_ALL_H200=1`, the same valid `NEXUS_SWAN_RESERVATION`, and the appropriate account. Preserve Slurm's GPU visibility; do not assign a physical GPU manually. Each chain retains its own `singleton` and `afterok` dependencies. For the current experiment, retain the existing GPT chain in its original workspace, run Qwen in a new workspace, then run Llama (two GPUs) only after both chains complete. The personal `nexus_reserved.sh` helper is specific to the current reservation and existing job IDs. It copies inputs and the Linux executable, shares only the immutable installed environment and model tree, and uses workspace-specific caches. The reserved-isolation worker mode selects a separate port range from the existing GPT job IDs, checks CUDA visibility and H200 type, and tests the local TCP port before starting. This is a preflight, not a substitute for observing the two live jobs and verifying isolation on the actual cluster. Keep timeouts, refinement limits and model settings unchanged. Record concurrent execution and shared-node contention when interpreting runtimes.
+If compilation fails with `CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-NOTFOUND`, use the corrected `CMakeLists.txt` with `set(CMAKE_CXX_SCAN_FOR_MODULES OFF)` and rerun the installer.

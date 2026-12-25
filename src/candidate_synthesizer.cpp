@@ -5,6 +5,10 @@
 #include <cstdlib>
 #include <limits>
 // changes end
+// changes start [explicit standard library dependencies for tuple adaptation]
+#include <algorithm>
+#include <functional>
+// changes end
 
 struct Prompt {
     std::string mode;
@@ -520,13 +524,13 @@ static void appendPromptHistory(const std::filesystem::path& promptHistoryPath, 
     // Previous model-specific pilot logging (retained for reference):
     // // changes start
     // // Original lines 513-513 (removed or replaced):
-    // //     if (llmModel == "CodeLlama-7B-Instruct") {
-    // if (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct") {
+    // //     if (llmModel == "codellama-7b-instruct") {
+    // if (llmModel == "codellama-7b-instruct" || llmModel == "llama-3.3-70b-instruct") {
     // // changes start
     // // Previous: historyStream << "INFERENCE_CONFIG: default\n";
     // // changes start
     // // Previous: historyStream << "INFERENCE_CONFIG: model-specific sampling (see llm_debug)\n";
-    // if (llmModel == "CodeLlama-7B-Instruct") {
+    // if (llmModel == "codellama-7b-instruct") {
     // historyStream << "INFERENCE_CONFIG: default (CodeLlama baseline pilot)\n";
     // } else {
     // historyStream << "INFERENCE_CONFIG: model-specific sampling (see llm_debug)\n";
@@ -535,7 +539,7 @@ static void appendPromptHistory(const std::filesystem::path& promptHistoryPath, 
     // // changes end
     // }
     // // changes end
-    if (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct") {
+    if (llmModel == "codellama-7b-instruct" || llmModel == "llama-3.3-70b-instruct") {
         historyStream << "INFERENCE_CONFIG: default sampling\n";
     }
     // changes end
@@ -623,8 +627,8 @@ static void appendVllmDiagnostics(const std::filesystem::path& promptHistoryPath
                << "SCHEMA_PROPERTY_ORDER: "
                // changes start
                // // changes start
-               // // Previous: (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct")
-               // << ((llmModel == "Llama-3.3-70B-Instruct")
+               // // Previous: (llmModel == "codellama-7b-instruct" || llmModel == "llama-3.3-70b-instruct")
+               // << ((llmModel == "llama-3.3-70b-instruct")
                // ? "required-list order on wire" : "original") << "\n"
                // // changes end
                << "original" << "\n"
@@ -687,14 +691,73 @@ static void appendVllmDiagnostics(const std::filesystem::path& promptHistoryPath
 // changes end
 
 // changes start
+// changes start [commercial GPT]
 static bool isGptOss(const std::string& model) {
     return model == "gpt-oss-20b" || model == "gpt-oss-120b";
 }
 
+static bool isCommercialGpt(const std::string& model) {
+    return model == "gpt-6.3-astra" || model == "gpt-6.2-sol" ||
+           model == "gpt-6.1-terra";
+}
+
+static bool isOpenAIModel(const std::string& model) {
+    return model == "gpt-5.6-terra" || isCommercialGpt(model);
+}
+
+
+
+// Standard USD / million tokens, verified 2026-12-21.
+// Workbook cost is an estimate excluding unreported cache writes, not an invoice.
+static double openAIEstimatedCost(const std::string& model, long long input,
+                                  long long cached, long long output) {
+    double in = 2.00, cache = 0.20, out = 12.00; // unchanged legacy model
+    if (model == "gpt-6.3-astra") { in = 8.00; cache = 0.40; out = 40.00; }
+    else if (model == "gpt-6.2-sol") { in = 2.00; cache = 0.10; out = 10.00; }
+    else if (model == "gpt-6.1-terra") { in = 1.00; cache = 0.05; out = 5.00; }
+    if (isCommercialGpt(model) && input > 272000) {
+        in *= 2; cache *= 2; out *= 1.5;
+    }
+    if (isCommercialGpt(model)) cached = std::max(0LL, std::min(input, cached));
+    return (static_cast<double>(std::max(0LL, input - cached)) * in +
+            static_cast<double>(cached) * cache + static_cast<double>(output) * out) / 1'000'000.0;
+}
+
+// Per-request audit trail is separate from the unchanged result workbook.
+// Log usage even when a response cannot produce a candidate. Never log the key.
+static void logCommercialUsage(const std::string& model, const std::string& loopId,
+                               int attempt, long httpStatus, CURLcode curlCode,
+                               const std::string& body, double latency) {
+    const char* path = std::getenv("NEXUS_OPENAI_USAGE_LOG");
+    if (!path || !*path) return;
+    const auto parsed = nlohmann::json::parse(body, nullptr, false);
+    nlohmann::json event = {
+        {"requested_model", model}, {"loop_id", loopId}, {"attempt", attempt},
+        {"http_status", httpStatus}, {"curl_code", static_cast<int>(curlCode)},
+        {"latency_ms", latency}, {"usage", nullptr}
+    };
+    if (const char* program = std::getenv("NEXUS_OPENAI_PROGRAM")) {
+        event["program"] = program;
+    }
+    if (parsed.is_object()) {
+        for (const char* key : {"id", "model", "status", "service_tier",
+                                "usage", "incomplete_details", "error"}) {
+            if (parsed.contains(key)) event[key] = parsed.at(key);
+        }
+    }
+    std::ofstream log(path, std::ios::app);
+    log << event.dump() << '\n';
+    log.flush();
+    if (!log) {
+        throw std::runtime_error("NEXUS_OPENAI_API_FAILURE: cannot write usage audit log.");
+    }
+}
+// changes end [commercial GPT]
+
 // changes start
 // Retire experimental schema reordering: every model uses request.dump().
 // static bool isLlama(const std::string& model) {
-// return model == "CodeLlama-7B-Instruct" || model == "Llama-3.3-70B-Instruct";
+// return model == "codellama-7b-instruct" || model == "llama-3.3-70b-instruct";
 // }
 //
 // // Preserve the exact schema constraints. Only the serialized order of keys
@@ -744,7 +807,7 @@ static bool isGptOss(const std::string& model) {
 // // changes start
 // // Previous: if (!isLlama(model)) {
 // // CodeLlama pilot: use the original serialization, just like GPT-OSS.
-// if (!isLlama(model) || model == "CodeLlama-7B-Instruct") {
+// if (!isLlama(model) || model == "codellama-7b-instruct") {
 // // Original serialization for GPT-OSS, Qwen and other providers.
 // // changes end
 // return request.dump();
@@ -839,7 +902,8 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
             {"additionalProperties", false}
         }
     });
-    const nlohmann::json candidateSchema = {
+    // changes start [mutable schema for commercial transport adaptation]
+    nlohmann::json candidateSchema = {
         {"type", "object"},
         {"properties", {
             {"loop_id", {{"type", "string"}, {"enum", nlohmann::json::array({loopId})}}},
@@ -860,13 +924,56 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
             {"nonnegative_integer", {{"type", "integer"}, {"minimum", 0}}}
         }}
     };
+    // changes end [mutable schema for commercial transport adaptation]
     // <<< NEXUS CHANGE END [3.1 - grammar-typed AST response schema]
+
+    // changes start [commercial OpenAI Structured Outputs tuple compatibility]
+    // The Responses API rejects prefixItems. Keep the wire JSON structure, exact
+    // arities and all allowed operators, literals and variable names unchanged.
+    // For mixed-type tuples, the server can enforce only a union of item types;
+    // the existing CandidateParser checks each argument's positional grammar
+    // and the original semantic validator checks proof obligations.
+    // Do not alter the positional schema sent to local/vLLM models.
+    if (isCommercialGpt(llmModel)) {
+        std::function<void(nlohmann::json&)> adaptTupleSchema;
+        adaptTupleSchema = [&](nlohmann::json& node) {
+            if (node.is_object()) {
+                if (node.contains("prefixItems")) {
+                    nlohmann::json unique = nlohmann::json::array();
+                    for (const auto& argument : node.at("prefixItems")) {
+                        if (std::find(unique.begin(), unique.end(), argument) == unique.end()) {
+                            unique.push_back(argument);
+                        }
+                    }
+                    node.erase("prefixItems");
+                    if (unique.size() == 1) {
+                        node["items"] = unique.at(0);
+                    } else {
+                        node["items"] = {{"anyOf", unique}};
+                    }
+                }
+                for (auto& value : node) {
+                    adaptTupleSchema(value);
+                }
+            } else if (node.is_array()) {
+                for (auto& value : node) {
+                    adaptTupleSchema(value);
+                }
+            }
+        };
+        adaptTupleSchema(candidateSchema);
+    }
+    // changes end [commercial OpenAI Structured Outputs tuple compatibility]
 
     nlohmann::json request;
     std::string url;
     std::string authorizationHeader;
 
-    if (llmModel == "gpt-5.6-terra") {
+
+
+    // changes start [commercial GPT]
+    if (isOpenAIModel(llmModel)) {
+    // changes end [commercial GPT]
         // Read the OpenAI API key from the environment.
         const char* apiKey = std::getenv("OPENAI_API_KEY");
         if (!apiKey || !*apiKey) {
@@ -891,7 +998,17 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
             }}
         };
 
+        // changes start [commercial GPT]
+        if (isCommercialGpt(llmModel)) {
+            // changes start [commercial tuple compatibility documentation]
+            // Standard service, stateless independent calls. Prompt unchanged;
+            // strict API-compatible schema, exact typed grammar checked locally.
+            // changes end [commercial tuple compatibility documentation]
+            request["service_tier"] = "default";
+            request["store"] = false;
+        }
         url = "https://api.openai.com/v1/responses";
+        // changes end [commercial GPT]
 
         authorizationHeader = "Authorization: Bearer " + std::string(apiKey);
     }
@@ -931,14 +1048,14 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
         // Original lines 708-708 (removed or replaced):
         //         if (llmModel == "gpt-oss-20b") {
         // Original lines 712-712 (removed or replaced):
-        //         else if (llmModel == "Qwen3-8B") {
+        //         else if (llmModel == "qwen3-8b") {
         // Original lines 717-717 (removed or replaced):
-        //         else if (llmModel == "CodeLlama-7B-Instruct") {
+        //         else if (llmModel == "codellama-7b-instruct") {
         if (llmModel == "gpt-oss-20b" || llmModel == "gpt-oss-120b") {
             request["reasoning_effort"] = "medium";
             request["include_reasoning"] = true;
         }
-        else if (llmModel == "Qwen3-8B" || llmModel == "Qwen3-32B") {
+        else if (llmModel == "qwen3-8b" || llmModel == "qwen3-32b") {
             // changes start
             // Previous non-thinking configuration (before the reasoning pilot):
             // request["chat_template_kwargs"] = {
@@ -972,11 +1089,11 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
         // changes start
         // Retire the model-specific sampling pilot.
         // // changes start
-        // // Previous: else if (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct") {
-        // else if (llmModel == "CodeLlama-7B-Instruct") {
+        // // Previous: else if (llmModel == "codellama-7b-instruct" || llmModel == "llama-3.3-70b-instruct") {
+        // else if (llmModel == "codellama-7b-instruct") {
         // // Original default sampling, with no GPT-specific reasoning fields.
         // }
-        // else if (llmModel == "Llama-3.3-70B-Instruct") {
+        // else if (llmModel == "llama-3.3-70b-instruct") {
         // // changes end
         // // changes start
         // // Previous: Keep the default inference configuration.
@@ -988,7 +1105,7 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
         // request["seed"] = 104729LL + promptAttempt;
         // // changes end
         // }
-        else if (llmModel == "CodeLlama-7B-Instruct" || llmModel == "Llama-3.3-70B-Instruct") {
+        else if (llmModel == "codellama-7b-instruct" || llmModel == "llama-3.3-70b-instruct") {
             // Keep default inference configuration.
         }
         // changes end
@@ -1005,7 +1122,7 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
         // // changes start
         // // Previous: if (!isGptOss(llmModel)) {
         // // Also keep the CodeLlama baseline pilot free of explicit token limits.
-        // if (!isGptOss(llmModel) && llmModel != "CodeLlama-7B-Instruct") {
+        // if (!isGptOss(llmModel) && llmModel != "codellama-7b-instruct") {
         // // changes end
         // Explicit opt-in only for non-GPT models; the runner defaults to unset.
         if (!isGptOss(llmModel)) {
@@ -1038,6 +1155,7 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
             "Failed to initialize libcurl.");
     }
 
+
     // Create the CURL request handle.
     CURL* curl = curl_easy_init();
     if (!curl) {
@@ -1047,7 +1165,9 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
     // Prepare the HTTP request headers.
     struct curl_slist* headers = nullptr;
     headers = curl_slist_append(headers, "Content-Type: application/json");
-    if (llmModel == "gpt-5.6-terra") {
+    // changes start [commercial GPT]
+    if (isOpenAIModel(llmModel)) {
+    // changes end [commercial GPT]
         headers = curl_slist_append(headers, authorizationHeader.c_str());
     }
 
@@ -1087,7 +1207,22 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
 
-    const std::string providerName = llmModel == "gpt-5.6-terra" ? "OpenAI" : "vLLM";
+    // changes start [commercial GPT]
+    const std::string providerName = isOpenAIModel(llmModel) ? "OpenAI" : "vLLM";
+    if (isCommercialGpt(llmModel)) {
+        logCommercialUsage(llmModel, loopId, promptAttempt, statusCode, curlCode,
+                           responseBody, response.latency);
+        // A benchmark's own deadline remains a normal Nexus timeout. An API
+        // transport or HTTP failure instead stops the external runner safely.
+        if (curlCode != CURLE_OK && curlCode != CURLE_OPERATION_TIMEDOUT) {
+            std::cerr << "NEXUS_OPENAI_API_FAILURE: transport error "
+                      << curl_easy_strerror(curlCode) << '\n';
+        }
+        if (curlCode == CURLE_OK && (statusCode < 200 || statusCode >= 300)) {
+            std::cerr << "NEXUS_OPENAI_API_FAILURE: HTTP " << statusCode << '\n';
+        }
+    }
+    // changes end [commercial GPT]
 
     // changes start
     // Capture even HTTP errors, partial bodies and timeouts before the original error handling.
@@ -1095,8 +1230,10 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
     // original path, without extra diagnostic parsing or disk I/O in its budget.
     // Optional explicit diagnostic run: NEXUS_DEBUG_GPT=1 (not a baseline run).
     const char* debugGpt = std::getenv("NEXUS_DEBUG_GPT");
-    if (llmModel != "gpt-5.6-terra" &&
+    // changes start [commercial GPT]
+    if (!isOpenAIModel(llmModel) &&
         (!isGptOss(llmModel) || (debugGpt && std::string(debugGpt) == "1"))) {
+    // changes end [commercial GPT]
         appendVllmDiagnostics(promptHistoryPath, loopId, promptAttempt, llmModel, prompt,
                               request, timeoutMilliseconds, curlCode, statusCode,
                               response.latency, responseBody);
@@ -1117,10 +1254,17 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
         responseData = nlohmann::json::parse(responseBody);
     }
     catch (const std::exception& exception) {
+        // changes start [commercial GPT]
+        if (isCommercialGpt(llmModel)) {
+            std::cerr << "NEXUS_OPENAI_API_FAILURE: invalid response JSON\n";
+        }
         throw std::runtime_error("Failed to parse " + providerName + " response: " + std::string(exception.what()) + ".");
+        // changes end [commercial GPT]
     }
 
-    if (llmModel == "gpt-5.6-terra") {
+    // changes start [commercial GPT]
+    if (isOpenAIModel(llmModel)) {
+    // changes end [commercial GPT]
         // Extract token-usage and cost information from the OpenAI response.
         if (responseData.contains("usage") && responseData.at("usage").is_object()) {
             const nlohmann::json& usage = responseData.at("usage");
@@ -1130,8 +1274,16 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
             if (usage.contains("input_tokens_details") && usage.at("input_tokens_details").is_object()) {
                 cachedInputTokens = usage.at("input_tokens_details").value("cached_tokens", 0LL);
             }
-            const long long uncachedInputTokens = std::max(0LL, response.inputTokens - cachedInputTokens);
-            response.cost = static_cast<double>(uncachedInputTokens) / 1'000'000.0 * 2.00 + static_cast<double>(cachedInputTokens) / 1'000'000.0 * 0.20 + static_cast<double>(response.outputTokens) / 1'000'000.0 * 12.00;
+            // changes start [commercial GPT]
+            if (isCommercialGpt(llmModel)) {
+                response.cost = openAIEstimatedCost(llmModel, response.inputTokens,
+                                                    cachedInputTokens, response.outputTokens);
+            } else {
+                // Keep the existing legacy commercial model's calculation.
+                const long long uncachedInputTokens = std::max(0LL, response.inputTokens - cachedInputTokens);
+                response.cost = static_cast<double>(uncachedInputTokens) / 1'000'000.0 * 2.00 + static_cast<double>(cachedInputTokens) / 1'000'000.0 * 0.20 + static_cast<double>(response.outputTokens) / 1'000'000.0 * 12.00;
+            }
+            // changes end [commercial GPT]
             }
     }
     else {
@@ -1145,11 +1297,27 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
 
     // Check for HTTP-level errors.
     if (statusCode < 200 || statusCode >= 300) {
+        // changes start [commercial authentication diagnostics]
+        if (isCommercialGpt(llmModel)) {
+            throw std::runtime_error("Failed to complete OpenAI request: HTTP " + std::to_string(statusCode));
+        }
+        // changes end [commercial authentication diagnostics]
         throw std::runtime_error("Failed to complete " + providerName + " request: HTTP " + std::to_string(statusCode) + ": " + responseData.dump());
     }
 
-    if (llmModel == "gpt-5.6-terra") {
+    // changes start [commercial GPT]
+    if (isOpenAIModel(llmModel)) {
+    // changes end [commercial GPT]
+        // changes start [commercial GPT]
+        // Never hand incomplete or failed Responses API output to the verifier.
+        if (isCommercialGpt(llmModel) && responseData.value("status", std::string{}) != "completed") {
+            if (responseData.value("status", std::string{}) != "incomplete") {
+                std::cerr << "NEXUS_OPENAI_API_FAILURE: unsuccessful response status\n";
+            }
+            throw std::runtime_error("OpenAI response not completed: " + responseData.dump());
+        }
         // Extract the generated candidate text from the OpenAI response.
+        // changes end [commercial GPT]
         if (responseData.contains("output") && responseData.at("output").is_array()) {
             for (const auto& outputItem : responseData.at("output")) {
                 if (!outputItem.contains("content") || !outputItem.at("content").is_array()) {
@@ -1166,9 +1334,16 @@ static void sendRequest(const std::string& llmModel, const Prompt& prompt, const
                 }
             }
         }
+        // changes start [commercial GPT]
         if (response.data.empty()) {
             throw std::runtime_error("OpenAI returned empty candidate content: " + responseData.dump());
         }
+        if (isCommercialGpt(llmModel)) {
+            if (nlohmann::json::accept(response.data)) {
+                std::cout << "NEXUS_OPENAI_CANDIDATE_RECEIVED\n";
+            }
+        }
+        // changes end [commercial GPT]
     }
 
     else {

@@ -1,0 +1,43 @@
+{
+    "params": {
+        "cli_args": {
+            "config_file": "/job/config.json",
+            "no_preprocess": false,
+            "termination_analysis": true,
+            "recursive_functions": false,
+            "loop_invariants": false,
+            "loop_invariants_prompt": null,
+            "repair_invariants": false,
+            "repair_input": "",
+            "repair_retries": 5,
+            "repair_from_k": 0,
+            "max_benchmarks": 1,
+            "start_index": 0,
+            "debug": false
+        },
+        "config_file_args": {
+            "checker": "frama-c",
+            "checker_timeout": 3,
+            "model": "gpt-oss-20b",
+            "benchmarks": "/job/list.txt",
+            "benchmark_features": "termination_one_loop_one_method",
+            "debug": false
+        }
+    },
+    "logs": [
+        {
+            "file": "/job/input.c",
+            "benchmark_code": "#include <stdlib.h>\n#define assume(e) if(!(e)) exit(-1);\n\ntypedef enum {false,true} bool;\n\nint main() {\n    int a;\n    int b;\n    int am;\n    int bm;\n    am = a;\n    bm = b;\n    \n    while (am != bm) {\n        if (am > bm) {\n            bm = bm+b;\n        } else {\n            am = am+a;\n        }\n    }\n\n    return 0;\n}",
+            "success": false,
+            "error": "Local LLM request failed"
+        }
+    ],
+    "stats": {
+        "success": [],
+        "failure": [],
+        "skipped": [
+            "/job/input.c"
+        ],
+        "total": 0
+    }
+}

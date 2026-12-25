@@ -1,0 +1,126 @@
+twn14===/job/input/input.c:1===6,@2
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['      while (b != 0 && b*b + d*d*d*d*d < c) {', '  while(a > 0) {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int twn14(int a, int b, int c, int d, int e) {
+  while(a > 0) {
+    b = a;
+    c = e;
+    if(d > 0) {
+      int old_rank1, old_rank2;
+      int new_rank1 = c - (b*b + d*d*d*d*d);
+      int new_rank2 = b*b;
+      while (b != 0 && b*b + d*d*d*d*d < c) {
+        old_rank1 = new_rank1;
+        old_rank2 = new_rank2;
+        b = -2*b;
+        c = 3*c - d*d*d;
+        new_rank1 = c - (b*b + d*d*d*d*d);
+        new_rank2 = b*b;
+        //@ assert((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2));
+        //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(b != 0 && b*b + d*d*d*d*d < c));
+      }
+    }
+    a = a - 1;
+  }
+  return 0;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 25
+  → Lines after preprocessing: 22
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int twn14(int a, int b, int c, int d, int e) {
+  int old_rank1;
+  int new_rank1 = a;
+  while(a > 0) {
+    old_rank1 = new_rank1;
+    b = a;
+    c = e;
+    if(d > 0) {
+      while (b != 0 && b*b + d*d*d*d*d < c) {
+        b = -2*b;
+        c = 3*c - d*d*d;
+      }
+    }
+    a = a - 1;
+    new_rank1 = a;
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(a > 0));
+  }
+  return 0;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 22
+  → Lines after preprocessing: 19
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNSUPPORTED
+Runtime: 573564 milliseconds

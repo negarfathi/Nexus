@@ -1,0 +1,16 @@
+
+int size01(int a, int b, int c, int d) {
+  // >>> Infill Define <<<
+  while(a > 0) {
+    // >>> Infill Update Begin <<<
+    // >>> Infill Update End <<<
+    a = a - 1;
+    int b_ = b;
+    int c_ = c;
+    b = 3*b_ + 2*c_;
+    c = -5*b_ -3*c_;
+    d = a*a + d;
+    // >>> Infill Assert <<<
+  }
+  return 0;
+}

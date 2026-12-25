@@ -1,0 +1,19 @@
+
+extern int __VERIFIER_nondet_int(void);
+
+int foo(int x,int y,int z){
+    if (__VERIFIER_nondet_int() != 0) {
+        x = 1;
+    } else {
+        x = -1;
+    }
+    // >>> Infill Define <<<
+    // >>> Infill Update Begin <<<
+    while (y<100 && z<100) {
+        // >>> Infill Update End <<<
+        y = y+x;
+        z = z-x;
+        // >>> Infill Assert <<<
+    }
+    return 0;
+}

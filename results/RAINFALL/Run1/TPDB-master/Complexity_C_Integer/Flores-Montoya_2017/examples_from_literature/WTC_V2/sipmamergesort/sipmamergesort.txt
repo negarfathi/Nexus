@@ -1,0 +1,763 @@
+sipmamergesort_init===/job/input/input.c:3===37,50,57,27,@12,@75
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['      while(q>0 && r>0)', '      while(r > 0){', '      while(q > 0){', '    do{', '  do{', '    while(i <= n){']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void sipmamergesort_init(int n){//int a[]){
+  int i, j, k, l, t;
+  int h, m, p, q, r;
+  int up;              /* really boolean */
+ // int a[2*n+1];
+
+  up = 1;
+  p = 1;
+
+  do{
+    h = 1;
+    m = n;
+    if(up){
+      i = 1;
+      j = n;
+      k = n+1;
+      l = 2*n;
+    } else {
+      k = 1;
+      l = n;
+      i = n+1;
+      j = 2*n;
+    }
+
+    do{
+      if(m >= p)
+	q = p;
+      else q = m;
+      m = m-q;
+      if(m >= p)
+        r = p;
+      else r = m;
+      m = m-r;
+
+// >>> Infill Define <<<
+      int old_rank1;
+      int new_rank1 = q + r;
+      while(q>0 && r>0)
+// >>> Infill Update Begin <<<
+      old_rank1 = new_rank1;
+
+        if(nondet()){
+          //a[k] = a[i];
+          k = k+h;
+          i = i+1;
+          q = q-1;
+        } else {
+          //a[k] = a[j];
+          k = k+h;
+          j = j-1;
+          r = r-1;
+// >>> Infill Update End <<<
+      new_rank1 = q + r;
+// >>> Infill Assert <<<
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(q>0 && r>0));
+        }
+    
+      while(r > 0){
+        //a[k] = a[j];
+        k = k+h;
+        j = j-1;
+        r = r-1;
+      }
+
+      while(q > 0){
+        //a[k] = a[i];
+        k = k+h;
+        i = i+1;
+        q = q-1;
+      }
+
+      h = -h;
+      t = k;
+      k = l;
+      l = t;
+    } while(m > 0);
+    up = 1-up;
+    p = 2*p;
+  } while(p<n);
+
+  if(up == 0){ // recopie
+    i = 1;
+    while(i <= n){
+      //a[i] = a[i+n];
+      i = i+1;
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 94
+  → Lines after preprocessing: 88
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - the loop body must be a braced compound statement
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void sipmamergesort_init(int n){//int a[]){
+  int i, j, k, l, t;
+  int h, m, p, q, r;
+  int up;              /* really boolean */
+ // int a[2*n+1];
+
+  up = 1;
+  p = 1;
+
+  do{
+    h = 1;
+    m = n;
+    if(up){
+      i = 1;
+      j = n;
+      k = n+1;
+      l = 2*n;
+    } else {
+      k = 1;
+      l = n;
+      i = n+1;
+      j = 2*n;
+    }
+
+    do{
+      if(m >= p)
+	q = p;
+      else q = m;
+      m = m-q;
+      if(m >= p)
+        r = p;
+      else r = m;
+      m = m-r;
+
+      while(q>0 && r>0)
+        if(nondet()){
+          //a[k] = a[i];
+          k = k+h;
+          i = i+1;
+          q = q-1;
+        } else {
+          //a[k] = a[j];
+          k = k+h;
+          j = j-1;
+          r = r-1;
+        }
+    
+// >>> Infill Define <<<
+      int old_rank1, new_rank1;
+      new_rank1 = r;
+// >>> Infill Update Begin <<<
+      old_rank1 = new_rank1;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+      new_rank1 = r;
+      //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+      //@ assert(new_rank1 >= 0 || !(r > 0));
+      while(r > 0){
+        //a[k] = a[j];
+        k = k+h;
+        j = j-1;
+        r = r-1;
+      }
+
+      while(q > 0){
+        //a[k] = a[i];
+        k = k+h;
+        i = i+1;
+        q = q-1;
+      }
+
+      h = -h;
+      t = k;
+      k = l;
+      l = t;
+    } while(m > 0);
+    up = 1-up;
+    p = 2*p;
+  } while(p<n);
+
+  if(up == 0){ // recopie
+    i = 1;
+    while(i <= n){
+      //a[i] = a[i+n];
+      i = i+1;
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 93
+  → Lines after preprocessing: 87
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - the loop body must be a braced compound statement
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void sipmamergesort_init(int n){//int a[]){
+  int i, j, k, l, t;
+  int h, m, p, q, r;
+  int up;              /* really boolean */
+ // int a[2*n+1];
+
+  up = 1;
+  p = 1;
+
+  do{
+    h = 1;
+    m = n;
+    if(up){
+      i = 1;
+      j = n;
+      k = n+1;
+      l = 2*n;
+    } else {
+      k = 1;
+      l = n;
+      i = n+1;
+      j = 2*n;
+    }
+
+    do{
+      if(m >= p)
+	q = p;
+      else q = m;
+      m = m-q;
+      if(m >= p)
+        r = p;
+      else r = m;
+      m = m-r;
+
+      while(q>0 && r>0)
+        if(nondet()){
+          //a[k] = a[i];
+          k = k+h;
+          i = i+1;
+          q = q-1;
+        } else {
+          //a[k] = a[j];
+          k = k+h;
+          j = j-1;
+          r = r-1;
+        }
+    
+      while(r > 0){
+        //a[k] = a[j];
+        k = k+h;
+        j = j-1;
+        r = r-1;
+      }
+
+// >>> Infill Define <<<
+      int old_rank1, new_rank1;
+      new_rank1 = q;
+      while(q > 0){
+// >>> Infill Update Begin <<<
+        old_rank1 = new_rank1;
+
+// >>> Infill Update End <<<
+        //a[k] = a[i];
+        k = k+h;
+        i = i+1;
+        q = q-1;
+        new_rank1 = q;
+
+// >>> Infill Assert <<<
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(q > 0));
+      }
+
+      h = -h;
+      t = k;
+      k = l;
+      l = t;
+    } while(m > 0);
+    up = 1-up;
+    p = 2*p;
+  } while(p<n);
+
+  if(up == 0){ // recopie
+    i = 1;
+    while(i <= n){
+      //a[i] = a[i+n];
+      i = i+1;
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 95
+  → Lines after preprocessing: 86
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - the loop body must be a braced compound statement
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void sipmamergesort_init(int n){//int a[]){
+  int i, j, k, l, t;
+  int h, m, p, q, r;
+  int up;              /* really boolean */
+ // int a[2*n+1];
+
+  up = 1;
+  p = 1;
+
+  do{
+    h = 1;
+    m = n;
+    if(up){
+      i = 1;
+      j = n;
+      k = n+1;
+      l = 2*n;
+    } else {
+      k = 1;
+      l = n;
+      i = n+1;
+      j = 2*n;
+    }
+
+// >>> Infill Define <<<
+    int old_rank1;
+    int new_rank1 = m;
+    do{
+      if(m >= p)
+	q = p;
+      else q = m;
+      m = m-q;
+      if(m >= p)
+        r = p;
+      else r = m;
+      m = m-r;
+
+      while(q>0 && r>0)
+// >>> Infill Update Begin <<<
+
+        old_rank1 = new_rank1;
+
+        if(nondet()){
+          //a[k] = a[i];
+          k = k+h;
+          i = i+1;
+          q = q-1;
+        } else {
+          //a[k] = a[j];
+          k = k+h;
+          j = j-1;
+          r = r-1;
+        }
+    
+      while(r > 0){
+        //a[k] = a[j];
+        k = k+h;
+        j = j-1;
+        r = r-1;
+      }
+
+      while(q > 0){
+        //a[k] = a[i];
+        k = k+h;
+        i = i+1;
+        q = q-1;
+      }
+
+      h = -h;
+      t = k;
+      k = l;
+      l = t;
+// >>> Infill Update End <<<
+
+      new_rank1 = m;
+
+// >>> Infill Assert <<<
+      //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+      //@ assert(new_rank1 >= 0 || !(m > 0));
+    } while(m > 0);
+    up = 1-up;
+    p = 2*p;
+  } while(p<n);
+
+  if(up == 0){ // recopie
+    i = 1;
+    while(i <= n){
+      //a[i] = a[i+n];
+      i = i+1;
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 97
+  → Lines after preprocessing: 88
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - the loop body must be a braced compound statement
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void sipmamergesort_init(int n){//int a[]){
+  int i, j, k, l, t;
+  int h, m, p, q, r;
+  int up;              /* really boolean */
+ // int a[2*n+1];
+
+  up = 1;
+  p = 1;
+
+// >>> Infill Define <<<
+  int old_rank1, old_rank2;
+  int new_rank1 = n;
+  int new_rank2 = n - p;
+
+// >>> Infill Update Begin <<<
+  old_rank1 = new_rank1;
+  old_rank2 = new_rank2;
+
+// >>> Infill Update End <<<
+  new_rank1 = m;
+  new_rank2 = n - p;
+
+// >>> Infill Assert <<<
+  //@ assert(old_rank1 >= 0 && old_rank2 >= 0);
+  //@ assert((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2));
+  //@ assert(new_rank1 >= 0 || !(p < n));
+  //@ assert(new_rank2 >= 0 || !(p < n));
+
+  do{
+    h = 1;
+    m = n;
+    if(up){
+      i = 1;
+      j = n;
+      k = n+1;
+      l = 2*n;
+    } else {
+      k = 1;
+      l = n;
+      i = n+1;
+      j = 2*n;
+    }
+
+    do{
+      if(m >= p)
+        q = p;
+      else q = m;
+      m = m-q;
+      if(m >= p)
+        r = p;
+      else r = m;
+      m = m-r;
+
+      while(q>0 && r>0)
+        if(nondet()){
+          //a[k] = a[i];
+          k = k+h;
+          i = i+1;
+          q = q-1;
+        } else {
+          //a[k] = a[j];
+          k = k+h;
+          j = j-1;
+          r = r-1;
+        }
+    
+      while(r > 0){
+        //a[k] = a[j];
+        k = k+h;
+        j = j-1;
+        r = r-1;
+      }
+
+      while(q > 0){
+        //a[k] = a[i];
+        k = k+h;
+        i = i+1;
+        q = q-1;
+      }
+
+      h = -h;
+      t = k;
+      k = l;
+      l = t;
+    } while(m > 0);
+    up = 1-up;
+    p = 2*p;
+  } while(p<n);
+
+  if(up == 0){ // recopie
+    i = 1;
+    while(i <= n){
+      //a[i] = a[i+n];
+      i = i+1;
+    }
+  }
+
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 102
+  → Lines after preprocessing: 90
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - the loop body must be a braced compound statement
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void sipmamergesort_init(int n){//int a[]){
+  int i, j, k, l, t;
+  int h, m, p, q, r;
+  int up;              /* really boolean */
+ // int a[2*n+1];
+
+  up = 1;
+  p = 1;
+
+  do{
+    h = 1;
+    m = n;
+    if(up){
+      i = 1;
+      j = n;
+      k = n+1;
+      l = 2*n;
+    } else {
+      k = 1;
+      l = n;
+      i = n+1;
+      j = 2*n;
+    }
+
+    do{
+      if(m >= p)
+	q = p;
+      else q = m;
+      m = m-q;
+      if(m >= p)
+        r = p;
+      else r = m;
+      m = m-r;
+
+      while(q>0 && r>0)
+        if(nondet()){
+          //a[k] = a[i];
+          k = k+h;
+          i = i+1;
+          q = q-1;
+        } else {
+          //a[k] = a[j];
+          k = k+h;
+          j = j-1;
+          r = r-1;
+        }
+    
+      while(r > 0){
+        //a[k] = a[j];
+        k = k+h;
+        j = j-1;
+        r = r-1;
+      }
+
+      while(q > 0){
+        //a[k] = a[i];
+        k = k+h;
+        i = i+1;
+        q = q-1;
+      }
+
+      h = -h;
+      t = k;
+      k = l;
+      l = t;
+    } while(m > 0);
+    up = 1-up;
+    p = 2*p;
+  } while(p<n);
+
+  if(up == 0){ // recopie
+    i = 1;
+    // >>> Infill Define <<<
+    int old_rank1;
+    int new_rank1 = n - i + 1;
+    while(i <= n){
+        // >>> Infill Update Begin <<<
+        old_rank1 = new_rank1;
+        //a[i] = a[i+n];
+        i = i+1;
+        // >>> Infill Update End <<<
+        new_rank1 = n - i + 1;
+        // >>> Infill Assert <<<
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(i <= n));
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 93
+  → Lines after preprocessing: 88
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - the loop body must be a braced compound statement
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNSUPPORTED
+Runtime: 434491 milliseconds

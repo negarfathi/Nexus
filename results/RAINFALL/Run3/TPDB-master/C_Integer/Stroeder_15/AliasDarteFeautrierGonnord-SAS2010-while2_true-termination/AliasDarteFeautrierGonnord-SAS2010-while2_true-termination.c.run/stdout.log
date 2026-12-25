@@ -1,0 +1,145 @@
+main===/job/input/input.c:13===19,@17
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['\t\twhile (j > 0) {', '\twhile (i > 0) {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Program used in the experimental evaluation of the following paper.
+ * 2010SAS - Alias,Darte,Feautrier,Gonnord, Multi-dimensional Rankings, Program Termination, and Complexity Bounds of Flowchart Programs
+ *
+ * Date: 2014
+ * Author: Caterina Urban
+ */
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int i, j, N;
+    N = __VERIFIER_nondet_int();
+    i = N;
+    while (i > 0) {
+        j = N;
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1 = j;
+        while (j > 0) {
+            // >>> Infill Update Begin <<<
+            old_rank1 = new_rank1;
+            // >>> Infill Update End <<<
+            j = j - 1;
+            new_rank1 = j;
+            // >>> Infill Assert <<<
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(j > 0));
+        }
+        i = i - 1;
+    }
+    return 0;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 34
+  → Lines after preprocessing: 22
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Program used in the experimental evaluation of the following paper.
+ * 2010SAS - Alias,Darte,Feautrier,Gonnord, Multi-dimensional Rankings, Program Termination, and Complexity Bounds of Flowchart Programs
+ *
+ * Date: 2014
+ * Author: Caterina Urban
+ */
+
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int i, j, N;
+    N = __VERIFIER_nondet_int();
+    i = N;
+    // >>> Infill Define <<<
+    int old_rank1;
+    int new_rank1 = i;
+    while (i > 0) {
+        // >>> Infill Update Begin <<<
+        old_rank1 = new_rank1;
+        j = N;
+        while (j > 0) {
+            j = j - 1;
+        }
+        i = i - 1;
+        // >>> Infill Update End <<<
+        new_rank1 = i;
+        // >>> Infill Assert <<<
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(i > 0));
+    }
+    return 0;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 36
+  → Lines after preprocessing: 23
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

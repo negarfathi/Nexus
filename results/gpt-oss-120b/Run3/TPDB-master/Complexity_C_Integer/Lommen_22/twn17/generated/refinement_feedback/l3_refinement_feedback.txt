@@ -1,0 +1,74 @@
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+"true"
+
+RANKING_FUNCTION:
+0
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+"true"
+
+RANKING_FUNCTION:
+0
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: passed
+
+INVARIANT_PRESERVATION: passed
+
+RANKING_NONNEGATIVITY: passed
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l3_v4_next = 0,
+ l3_v5_next = 0,
+ l3_v3 = 2,
+ l3_v2 = 1,
+ l3_v1_next = 0,
+ l3_v2_next = -2,
+ l3_v3_next = 6,
+ l3_v4 = 0,
+ l3_v5 = 0,
+ l3_v1 = 0]
+
+
+INVARIANT_RESULT: "valid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"unsat","query_condition":"l3_bad_invariant_initialization","status":"valid"},{"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"unsat","query_condition":"l3_bad_invariant_preservation","status":"valid"},{"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"unsat","query_condition":"[True,\n And(Not(0 == l3_v2),\n     l3_v2*l3_v2 + l3_v4*l3_v4*l3_v4*l3_v4*l3_v4 < l3_v3),\n 0 < 0]","status":"valid"},{"counterexample":{"assignments":{"l3_v1":"0","l3_v1_next":"0","l3_v2":"1","l3_v2_next":"-2","l3_v3":"2","l3_v3_next":"6","l3_v4":"0","l3_v4_next":"0","l3_v5":"0","l3_v5_next":"0"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[True,\n And(Not(0 == l3_v2),\n     l3_v2*l3_v2 + l3_v4*l3_v4*l3_v4*l3_v4*l3_v4 < l3_v3),\n And(And(0 != l3_v2,\n         l3_v2*l3_v2 + l3_v4*l3_v4*l3_v4*l3_v4*l3_v4 < l3_v3),\n     l3_v1_next == l3_v1,\n     l3_v2_next == -2*l3_v2,\n     l3_v3_next == 3*l3_v3 - l3_v4*l3_v4*l3_v4,\n     l3_v4_next == l3_v4,\n     l3_v5_next == l3_v5),\n Not(0 < 0)]","status":"invalid"}],"components":{"invariant":"valid","ranking_function":"invalid"},"loop_id":"l3","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+"true"
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: non-terminating
+
+RECURRENT_SET:
+"true"
+
+FEEDBACK:
+RECURRENT_REACHABILITY: passed
+
+RECURRENT_EXISTENTIAL_PROGRESS: failed - some recurrent-set state has no completed iteration back into the set.
+COUNTEREXAMPLE:
+[l3_v2 = 0, l3_v3 = 1, l3_v4 = 0]
+
+
+RECURRENT_SET_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"non-terminating","checks":[{"description":"no reachable loop-header state belongs to the recurrent set.","expected":"sat","name":"RECURRENT_REACHABILITY","observed":"sat","query_condition":"l3_reachable_recurrent_set","status":"valid"},{"counterexample":{"assignments":{"l3_v2":"0","l3_v3":"1","l3_v4":"0"},"kind":"model"},"description":"some recurrent-set state has no completed iteration back into the set.","expected":"unsat","name":"RECURRENT_EXISTENTIAL_PROGRESS","observed":"sat","query_condition":"[True,\n Not(Exists([l3_v5_next,\n             l3_v4_next,\n             l3_v3_next,\n             l3_v2_next,\n             l3_v1_next],\n            And(And(Not(0 == l3_v2),\n                    l3_v2*l3_v2 +\n                    l3_v4*l3_v4*l3_v4*l3_v4*l3_v4 <\n                    l3_v3),\n                Or(And(And(0 != l3_v2,\n                           l3_v2*l3_v2 +\n                           l3_v4*l3_v4*l3_v4*l3_v4*l3_v4 <\n                           l3_v3),\n                       l3_v1_next == l3_v1,\n                       l3_v2_next == -2*l3_v2,\n                       l3_v3_next ==\n                       3*l3_v3 - l3_v4*l3_v4*l3_v4,\n                       l3_v4_next == l3_v4,\n                       l3_v5_next == l3_v5)),\n                True)))]","status":"invalid"}],"components":{"recurrent_set":"invalid"},"loop_id":"l3","status":"invalid"}

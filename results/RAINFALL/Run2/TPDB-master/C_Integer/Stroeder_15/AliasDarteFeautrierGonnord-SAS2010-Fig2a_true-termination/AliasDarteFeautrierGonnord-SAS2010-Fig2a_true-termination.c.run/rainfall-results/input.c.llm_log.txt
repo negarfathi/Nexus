@@ -1,0 +1,210 @@
+================================================================================
+TIMESTAMP: Sat Dec 12 01:52:50 2026
+---------------------------------------- PROMPT ----------------------------------------
+
+You are an expert in program verification and termination analysis. Your task is to analyze the following C program and determine if it terminates. If it terminates, modify the code only at the exact locations marked with: // >>> Infill Define <<<, // >>> Infill Update Begin <<<, // >>> Infill Update End <<<, // >>> Infill Assert <<<. Do not modify any other part of the code; only replace or add code at these specific markers.
+
+IMPORTANT: Ranking function generation for multi-stage and lexicographical orders,
+    Lexicographic: Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution.
+    Multi-Phase: Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates.
+
+For each marker:
+    At // >>> Infill Define <<<, replace it with necessary variable declarations for ranking variables (e.g., int old_rank1; int new_rank1;) before loops.
+    At // >>> Infill Update Begin <<<, replace it with code to save the old values of ranking variables at the beginning of each loop iteration (e.g., old_rank1 = new_rank1;).
+    At // >>> Infill Update End <<<, replace it with code to update the ranking variables after modifying the relevant program variables (e.g., new_rank1 = ...;).
+    At // >>> Infill Assert <<<, insert assertions ensuring that the ranking function strictly decreases, remains non-negative while the loop guard holds, and that the loop guard is false whenever the ranking function is negative.
+
+Important: Always include non-negativity checks for all ranking variables, where assertions start with the prefix //@ in the form of UAutomizer.
+
+After making these changes, output the entire C program code with these modifications. 
+
+I will provide you with several examples. 
+
+    a.Terminating (Single):
+    #include <stdlib.h>
+    extern int __VERIFIER_nondet_int(void);
+    int main() {
+        int pos = __VERIFIER_nondet_int();
+        int bound = __VERIFIER_nondet_int();
+        if (pos < 0 || bound < 0) {
+            return 0;
+        }
+
+        int old_rank1;
+        int new_rank1 = bound - pos;
+
+        while (pos < bound) {
+
+            old_rank1 = new_rank1;
+
+            pos = pos + 1;
+
+            new_rank1 = bound - pos;
+
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(pos < bound));
+        }
+        return 0;
+    }
+
+    b.Terminating (Lexicographic). Requires that in each loop iteration, the tuple of ranking expressions strictly decreases in the lexicographic order, with all components remaining non-negative throughout the loop execution:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int i = __VERIFIER_nondet_int();
+        int j = __VERIFIER_nondet_int();
+        if (i < 0 || j < 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = i;
+        int new_rank2 = j;
+
+        while (i > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (j > 0) {
+                j = j - 1;
+            } else {
+                i = i - 1;
+                j = i;
+            }
+
+            new_rank1 = i;
+            new_rank2 = j;
+
+            //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+            //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !(i > 0));
+        }
+        return 0;
+    }
+
+    c. Terminating (Multi-phase). Allows phased decrease where the first expression strictly decreases while positive, then the second expression takes over and strictly decreases while positive, and so on, until all become non-positive and the loop terminates:
+    #include <stdlib.h>
+
+    extern int __VERIFIER_nondet_int(void);
+
+    int main() {
+        int a = __VERIFIER_nondet_int();
+        int b = __VERIFIER_nondet_int();
+        if (a <= 0 || b <= 0) {
+            return 0;
+        }
+
+        int old_rank1, old_rank2;
+        int new_rank1 = a + b;
+        int new_rank2 = b;
+
+
+        while (a > 0 || b > 0) {
+
+            old_rank1 = new_rank1;
+            old_rank2 = new_rank2;
+
+            if (a > 0 && b > 0) {
+                a--;
+                b--;
+            } else if (a > 0) {
+                a--;
+            } else {
+                b--;
+            }
+
+            new_rank1 = a + b;
+            new_rank2 = b;
+
+            //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+            //@ assert((new_rank2 >= 0) || !(a > 0 || b > 0));
+        }
+        return 0;
+    }
+
+Now, analyze the program and provide the appropriate response. Output only the modified code. Do not include any other text, comments, or explanations in your response.
+
+
+
+Conduct formal termination analysis for this C program:
+#include <stdlib.h>
+
+/*
+ * Program used in the experimental evaluation of the following paper.
+ * 2010SAS - Alias,Darte,Feautrier,Gonnord, Multi-dimensional Rankings, Program Termination, and Complexity Bounds of Flowchart Programs
+ *
+ * Date: 2014
+ * Author: Caterina Urban
+ */
+
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int x, y;
+	x = __VERIFIER_nondet_int();
+	y = __VERIFIER_nondet_int();
+	while (x >= 2) {
+		x = x - 1;
+        y = y + x;
+// >>> Infill Define <<<
+		while (y >= x && __VERIFIER_nondet_int() != 0) {
+// >>> Infill Update Begin <<<
+
+			y = y - 1;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+		}
+		x = x - 1;
+        y = y - x;
+	}
+	return 0;
+}
+
+Variable names should use the prefixes old_rank and new_rank, with a numeric index appended (e.g., old_rank1, new_rank1, old_rank2, new_rank2).
+Please ensure that the expressions generated at the `// >>> Infill Define <<<` and `// >>> Infill Update End <<<` positions are consistent.
+You must strictly follow the lexicographic order and multi-phase format for generating assertions as shown in the example.
+Provide code.
+---------------------------------------- RESPONSE ---------------------------------------
+#include <stdlib.h>
+
+/*
+ * Program used in the experimental evaluation of the following paper.
+ * 2010SAS - Alias,Darte,Feautrier,Gonnord, Multi-dimensional Rankings, Program Termination, and Complexity Bounds of Flowchart Programs
+ *
+ * Date: 2014
+ * Author: Caterina Urban
+ */
+
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int x, y;
+    x = __VERIFIER_nondet_int();
+    y = __VERIFIER_nondet_int();
+    while (x >= 2) {
+        x = x - 1;
+        y = y + x;
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1;
+        new_rank1 = y - x;
+        while (y >= x && __VERIFIER_nondet_int() != 0) {
+            // >>> Infill Update Begin <<<
+            old_rank1 = new_rank1;
+            // >>> Infill Update End <<<
+            new_rank1 = y - x;
+            // >>> Infill Assert <<<
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(y >= x));
+            y = y - 1;
+        }
+        x = x - 1;
+        y = y - x;
+    }
+    return 0;
+}
+================================================================================
+

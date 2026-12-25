@@ -1,0 +1,126 @@
+speed_popl10_nested_multiple===/job/input/input.c:3===6,@5
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['    while (y<m) {', '  while (x<n) {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void speed_popl10_nested_multiple(int x, int n, int y, int m)
+{
+  // >>> Infill Define <<<
+  int old_rank1, new_rank1, old_rank2, new_rank2, nondet_flag;
+  new_rank1 = n - x;
+  new_rank2 = m - y;
+  while (x<n) {
+    while (y<m) {
+      // >>> Infill Update Begin <<<
+      old_rank1 = new_rank1;
+      old_rank2 = new_rank2;
+      nondet_flag = nondet();
+      // >>> Infill Update End <<<
+      if (nondet()>0)
+        break;
+      y=y+1;
+      new_rank2 = m - y;
+      // >>> Infill Assert <<<
+      //@ assert((nondet_flag <= 0) ==> (old_rank2 > new_rank2 && old_rank2 >= 0));
+      //@ assert(new_rank2 >= 0);
+      //@ assert(new_rank1 > 0);
+    }
+    x=x+1;
+  }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 29
+  → Lines after preprocessing: 24
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+void speed_popl10_nested_multiple(int x, int n, int y, int m)
+{
+  // >>> Infill Define <<<
+  int old_rank1, new_rank1 = n - x;
+  while (x<n) {
+    // >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+    // >>> Infill Update End <<<
+    while (y<m) {
+      if (nondet()>0)
+        break;
+      y=y+1;
+    }
+    x=x+1;
+    new_rank1 = n - x;
+    // >>> Infill Assert <<<
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(x < n));
+  }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 20
+  → Lines after preprocessing: 18
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNSUPPORTED
+Runtime: 502640 milliseconds

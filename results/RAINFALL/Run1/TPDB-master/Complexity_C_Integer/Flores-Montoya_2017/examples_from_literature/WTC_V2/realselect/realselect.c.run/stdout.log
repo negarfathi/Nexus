@@ -1,0 +1,162 @@
+realselect===/job/input/input.c:4===12,@9
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['    for (j = i+1; j < array_size; j++)', '  for (i = 0; i < array_size-1; i++)']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void realselect(int array_size)//int numbers[])
+{
+  int i, j;
+  int min, temp;
+
+  for (i = 0; i < array_size-1; i++)
+  {
+    min = i;
+    // >>> Infill Define <<<
+    int old_rank1, new_rank1 = array_size - (i+1);
+    for (j = i+1; j < array_size; j++)
+    // >>> Infill Update Begin <<<
+    {
+      old_rank1 = new_rank1;
+      if (nondet() < nondet())
+        min = j;
+    // >>> Infill Update End <<<
+      new_rank1 = array_size - (j+1);
+    // >>> Infill Assert <<<
+      //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+      //@ assert(new_rank1 >= 0 || !(j < array_size));
+    }
+    ;
+    //temp = numbers[i];
+    //numbers[i] = numbers[min];
+    //numbers[min] = temp;
+  }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 32
+  → Lines after preprocessing: 26
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void realselect(int array_size)//int numbers[])
+{
+  int i, j;
+  int min, temp;
+
+  int old_rank1, new_rank1 = array_size-1 - i;
+
+  old_rank1 = new_rank1;
+  {
+    min = i;
+    for (j = i+1; j < array_size; j++)
+    {
+      if (nondet() < nondet())
+        min = j;
+    }
+    ;
+    //temp = numbers[i];
+    //numbers[i] = numbers[min];
+    //numbers[min] = temp;
+
+    new_rank1 = array_size-1 - (i+1);
+
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(i < array_size-1));
+  }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 30
+  → Lines after preprocessing: 23
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+[✓] Supported program fragment check passed
+
+[Step] Checking ghost declaration and update layout...
+
+[✗] Ghost layout check failed (status 3)
+  - the loop body must start with old_rank1 = new_rank1; (snapshots in order, one per rank)
+code check FALSE! status: 3
+LLM feedback received, waiting for Ultimate verification...
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 28
+  → Lines after preprocessing: 23
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

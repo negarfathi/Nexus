@@ -1,0 +1,133 @@
+real2===/job/input/input.c:3===11,@10
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['     for (again = 0, i = 0; i < (len - 1); i++)', '   for (again = 1; again;)']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+ int nondet();
+
+void real2(int len)
+ {
+   //int tab[10];
+   int   tmp;
+   int   again;
+   int   i;
+ 
+   for (again = 1; again;)
+// >>> Infill Define <<<
+     for (again = 0, i = 0; i < (len - 1); i++)
+// >>> Infill Update Begin <<<
+
+       {
+         if (nondet() > nondet())
+           {
+             tmp = nondet();//tab[i];
+             ;//tab[i] = tab[i + 1];
+             ;//tab[i + 1] = tmp;
+             again = 1;
+           }
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+       }
+ }
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 28
+  → Lines after preprocessing: 24
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - the loop body must be a braced compound statement
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void real2(int len)
+{
+  //int tab[10];
+  int   tmp;
+  int   again;
+  int   i;
+
+  // >>> Infill Define <<<
+  int old_rank1, new_rank1;
+  new_rank1 = len - 1;
+  // >>> Infill Update Begin <<<
+  old_rank1 = new_rank1;
+  // >>> Infill Update End <<<
+  for (again = 1; again;)
+  {
+    for (again = 0, i = 0; i < (len - 1); i++)
+    {
+      if (nondet() > nondet())
+      {
+        tmp = nondet();//tab[i];
+        ;//tab[i] = tab[i + 1];
+        ;//tab[i + 1] = tmp;
+        again = 1;
+      }
+    }
+    // >>> Infill Assert <<<
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(again));
+  }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 34
+  → Lines after preprocessing: 29
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

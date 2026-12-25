@@ -1,0 +1,72 @@
+random2d===/job/input/input.c:3===@13
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['  while (i<N) {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+int random2d(int N) {
+  int x;
+  int y;
+  int i;
+  int r;
+
+
+  x=0;
+  y=0;
+  i=0;
+// >>> Infill Define <<<
+  int old_rank1;
+  int new_rank1 = N - i;
+// >>> Infill Update Begin <<<
+  old_rank1 = new_rank1;
+// >>> Infill Update End <<<
+    i=i+1;
+    r=nondet(); 
+    if (r>=0 && r<=3) {
+    	if (r==0) x=x+1; else
+    	if (r==1) x=x-1; else
+    	if (r==2) y=y+1; else
+    	if (r==3) y=y-1;
+    }
+    new_rank1 = N - i;
+// >>> Infill Assert <<<
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(i < N));
+  }
+  return 0;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 35
+  → Lines after preprocessing: 30
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[ERROR] AST parsing failed: <input>:29:3: before: return
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNKNOWN
+Runtime: 22971 milliseconds

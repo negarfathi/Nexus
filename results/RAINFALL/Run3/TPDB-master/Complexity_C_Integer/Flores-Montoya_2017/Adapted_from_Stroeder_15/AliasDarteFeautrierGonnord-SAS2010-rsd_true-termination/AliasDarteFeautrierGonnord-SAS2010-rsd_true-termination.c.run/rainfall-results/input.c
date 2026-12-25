@@ -1,0 +1,25 @@
+#include <stdlib.h>
+
+extern int __VERIFIER_nondet_int(void);
+
+int foo(int r,int da,int db,int temp){
+    if (r >= 0) {
+        da = 2 * r;
+        db = 2 * r;
+        int old_rank1, new_rank1 = da;
+        while (da >= r) {
+            old_rank1 = new_rank1;
+            if (__VERIFIER_nondet_int() != 0) {
+                da = da - 1;
+            } else {
+                temp = da;
+                da = db - 1;
+                db = da;
+            }
+            new_rank1 = da;
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(da >= r));
+        }
+    }
+    return 0;
+}

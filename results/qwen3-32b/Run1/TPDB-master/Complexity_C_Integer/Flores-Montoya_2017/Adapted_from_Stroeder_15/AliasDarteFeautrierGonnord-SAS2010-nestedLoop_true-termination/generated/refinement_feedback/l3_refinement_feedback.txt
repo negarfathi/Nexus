@@ -1,0 +1,521 @@
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l3_v3",
+        "l3_v6"
+      ],
+      "op": "<"
+    }
+  ],
+  "op": "not"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l3_v6",
+        "l3_v3"
+      ],
+      "op": "-"
+    }
+  ],
+  "op": "abs"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "not",
+  "args": [
+    {
+      "op": "<",
+      "args": [
+        "l3_v3",
+        "l3_v6"
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "abs",
+  "args": [
+    {
+      "op": "-",
+      "args": [
+        "l3_v6",
+        "l3_v3"
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l2_reachable_header_states(A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F),
+                                        Not(D <= B),
+                                        Not(F <= A)),
+                                     query!0))),
+             hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                                       Implies(And(l1_reachable_header_states(A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F),
+                                        Not(E <= A)),
+                                        l2_reachable_header_states(A,
+                                        0,
+                                        C,
+                                        D,
+                                        E,
+                                        F)))),
+                       hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E],
+                                        Implies(And(0 <= B,
+                                        0 <= A,
+                                        0 <= C),
+                                        l1_reachable_header_states(0,
+                                        D,
+                                        E,
+                                        B,
+                                        A,
+                                        C)))),
+                                 l1_reachable_header_states(0,
+                                        0,
+                                        0,
+                                        1,
+                                        1,
+                                        1)),
+                       l2_reachable_header_states(0,
+                                        0,
+                                        0,
+                                        1,
+                                        1,
+                                        1)),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: passed
+
+RANKING_NONNEGATIVITY: passed
+
+RANKING_DECREASE: passed
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "valid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l2_reachable_header_states(A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F),\n                                        Not(D <= B),\n                                        Not(F <= A)),\n                                     query!0))),\n             hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                                       Implies(And(l1_reachable_header_states(A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F),\n                                        Not(E <= A)),\n                                        l2_reachable_header_states(A,\n                                        0,\n                                        C,\n                                        D,\n                                        E,\n                                        F)))),\n                       hyper-res(asserted(ForAll([A,\n                                        B,\n                                        C,\n                                        D,\n                                        E],\n                                        Implies(And(0 <= B,\n                                        0 <= A,\n                                        0 <= C),\n                                        l1_reachable_header_states(0,\n                                        D,\n                                        E,\n                                        B,\n                                        A,\n                                        C)))),\n                                 l1_reachable_header_states(0,\n                                        0,\n                                        0,\n                                        1,\n                                        1,\n                                        1)),\n                       l2_reachable_header_states(0,\n                                        0,\n                                        0,\n                                        1,\n                                        1,\n                                        1)),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l3_bad_invariant_initialization","status":"invalid"},{"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"unsat","query_condition":"l3_bad_invariant_preservation","status":"valid"},{"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"unsat","query_condition":"[Not(l3_v3 < l3_v6),\n l3_v3 < l3_v6,\n If(l3_v6 - l3_v3 >= 0, l3_v6 - l3_v3, -(l3_v6 - l3_v3)) < 0]","status":"valid"},{"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"unsat","query_condition":"[Not(l3_v3 < l3_v6),\n l3_v3 < l3_v6,\n And(l3_v3 < l3_v6,\n     l3_v1_next == l3_v1,\n     l3_v2_next == l3_v2,\n     l3_v3_next == l3_v3 + 1,\n     l3_v4_next == l3_v4,\n     l3_v5_next == l3_v5,\n     l3_v6_next == l3_v6),\n Not(If(l3_v6_next - l3_v3_next >= 0,\n        l3_v6_next - l3_v3_next,\n        -(l3_v6_next - l3_v3_next)) <\n     If(l3_v6 - l3_v3 >= 0, l3_v6 - l3_v3, -(l3_v6 - l3_v3)))]","status":"valid"}],"components":{"invariant":"invalid","ranking_function":"valid"},"loop_id":"l3","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    "l3_v3",
+    "l3_v6"
+  ],
+  "op": "<"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    "l3_v6",
+    "l3_v3"
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "<",
+  "args": [
+    "l3_v3",
+    "l3_v6"
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    "l3_v6",
+    "l3_v3"
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l2_reachable_header_states(A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F),
+                                        Not(D <= B),
+                                        F <= A),
+                                     query!0))),
+             hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                                       Implies(And(l1_reachable_header_states(A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F),
+                                        Not(E <= A)),
+                                        l2_reachable_header_states(A,
+                                        0,
+                                        C,
+                                        D,
+                                        E,
+                                        F)))),
+                       hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E],
+                                        Implies(And(0 <= B,
+                                        0 <= A,
+                                        0 <= C),
+                                        l1_reachable_header_states(0,
+                                        D,
+                                        E,
+                                        B,
+                                        A,
+                                        C)))),
+                                 l1_reachable_header_states(0,
+                                        0,
+                                        0,
+                                        1,
+                                        1,
+                                        0)),
+                       l2_reachable_header_states(0,
+                                        0,
+                                        0,
+                                        1,
+                                        1,
+                                        0)),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B],
+                             Implies(And(Not(B <= A),
+                                        B <= 1 + A),
+                                     query!20))),
+             query!20),
+   asserted(Implies(query!20, False)),
+   False)
+
+RANKING_NONNEGATIVITY: passed
+
+RANKING_DECREASE: passed
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "valid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l2_reachable_header_states(A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F),\n                                        Not(D <= B),\n                                        F <= A),\n                                     query!0))),\n             hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                                       Implies(And(l1_reachable_header_states(A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F),\n                                        Not(E <= A)),\n                                        l2_reachable_header_states(A,\n                                        0,\n                                        C,\n                                        D,\n                                        E,\n                                        F)))),\n                       hyper-res(asserted(ForAll([A,\n                                        B,\n                                        C,\n                                        D,\n                                        E],\n                                        Implies(And(0 <= B,\n                                        0 <= A,\n                                        0 <= C),\n                                        l1_reachable_header_states(0,\n                                        D,\n                                        E,\n                                        B,\n                                        A,\n                                        C)))),\n                                 l1_reachable_header_states(0,\n                                        0,\n                                        0,\n                                        1,\n                                        1,\n                                        0)),\n                       l2_reachable_header_states(0,\n                                        0,\n                                        0,\n                                        1,\n                                        1,\n                                        0)),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l3_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B],\n                             Implies(And(Not(B <= A),\n                                        B <= 1 + A),\n                                     query!20))),\n             query!20),\n   asserted(Implies(query!20, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l3_bad_invariant_preservation","status":"invalid"},{"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"unsat","query_condition":"[l3_v3 < l3_v6, l3_v3 < l3_v6, l3_v6 - l3_v3 < 0]","status":"valid"},{"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"unsat","query_condition":"[l3_v3 < l3_v6,\n l3_v3 < l3_v6,\n And(l3_v3 < l3_v6,\n     l3_v1_next == l3_v1,\n     l3_v2_next == l3_v2,\n     l3_v3_next == l3_v3 + 1,\n     l3_v4_next == l3_v4,\n     l3_v5_next == l3_v5,\n     l3_v6_next == l3_v6),\n Not(l3_v6_next - l3_v3_next < l3_v6 - l3_v3)]","status":"valid"}],"components":{"invariant":"invalid","ranking_function":"valid"},"loop_id":"l3","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    "l3_v3",
+    "l3_v6"
+  ],
+  "op": "<="
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    "l3_v6",
+    "l3_v3"
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l3
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "<=",
+  "args": [
+    "l3_v3",
+    "l3_v6"
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    "l3_v6",
+    "l3_v3"
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l2_reachable_header_states(A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F),
+                                        Not(D <= B),
+                                        Not(A <= F)),
+                                     query!0))),
+             hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                                       Implies(And(l1_reachable_header_states(A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F),
+                                        Not(E <= A)),
+                                        l2_reachable_header_states(A,
+                                        0,
+                                        C,
+                                        D,
+                                        E,
+                                        F)))),
+                       hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        H,
+                                        I,
+                                        J,
+                                        K,
+                                        L,
+                                        M],
+                                        Implies(And(l1_reachable_header_states(A,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        G),
+                                        l2_header_to_exit(A,
+                                        0,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        H,
+                                        I,
+                                        J,
+                                        K,
+                                        L,
+                                        M),
+                                        Not(F <= A),
+                                        B == 1 + H),
+                                        l1_reachable_header_states(B,
+                                        I,
+                                        J,
+                                        E,
+                                        F,
+                                        G)))),
+                                 hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E],
+                                        Implies(And(0 <= B,
+                                        0 <= A,
+                                        0 <= C),
+                                        l1_reachable_header_states(0,
+                                        D,
+                                        E,
+                                        B,
+                                        A,
+                                        C)))),
+                                        l1_reachable_header_states(0,
+                                        0,
+                                        9,
+                                        1,
+                                        2,
+                                        0)),
+                                 hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        H,
+                                        I,
+                                        J,
+                                        K,
+                                        L,
+                                        M,
+                                        N,
+                                        O,
+                                        P,
+                                        Q,
+                                        R,
+                                        S,
+                                        T],
+                                        Implies(And(l2_header_to_exit(K,
+                                        D,
+                                        K,
+                                        F,
+                                        G,
+                                        H,
+                                        O,
+                                        P,
+                                        Q,
+                                        R,
+                                        S,
+                                        T),
+                                        l3_header_to_exit(B,
+                                        A,
+                                        B,
+                                        F,
+                                        G,
+                                        H,
+                                        I,
+                                        J,
+                                        K,
+                                        L,
+                                        M,
+                                        N),
+                                        A == 1 + C,
+                                        Not(F <= C),
+                                        D == 1 + C),
+                                        l2_header_to_exit(B,
+                                        C,
+                                        E,
+                                        F,
+                                        G,
+                                        H,
+                                        O,
+                                        P,
+                                        Q,
+                                        R,
+                                        S,
+                                        T)))),
+                                        hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F],
+                                        Implies(B >= D,
+                                        l2_header_to_exit(A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F)))),
+                                        l2_header_to_exit(0,
+                                        1,
+                                        0,
+                                        1,
+                                        2,
+                                        0,
+                                        0,
+                                        1,
+                                        0,
+                                        1,
+                                        2,
+                                        0)),
+                                        hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F],
+                                        Implies(C >= F,
+                                        l3_header_to_exit(A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F)))),
+                                        l3_header_to_exit(0,
+                                        1,
+                                        0,
+                                        1,
+                                        2,
+                                        0,
+                                        0,
+                                        1,
+...
+
+INVARIANT_PRESERVATION: passed
+
+RANKING_NONNEGATIVITY: passed
+
+RANKING_DECREASE: passed
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "valid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l2_reachable_header_states(A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F),\n                                        Not(D <= B),\n                                        Not(A <= F)),\n                                     query!0))),\n             hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                                       Implies(And(l1_reachable_header_states(A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F),\n                                        Not(E <= A)),\n                                        l2_reachable_header_states(A,\n                                        0,\n                                        C,\n                                        D,\n                                        E,\n                                        F)))),\n                       hyper-res(asserted(ForAll([A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F,\n                                        G,\n                                        H,\n                                        I,\n                                        J,\n                                        K,\n                                        L,\n                                        M],\n                                        Implies(And(l1_reachable_header_states(A,\n                                        C,\n                                        D,\n                                        E,\n                                        F,\n                                        G),\n                                        l2_header_to_exit(A,\n                                        0,\n                                        D,\n                                        E,\n                                        F,\n                                        G,\n                                        H,\n                                        I,\n                                        J,\n                                        K,\n                                        L,\n                                        M),\n                                        Not(F <= A),\n                                        B == 1 + H),\n                                        l1_reachable_header_states(B,\n                                        I,\n                                        J,\n                                        E,\n                                        F,\n                                        G)))),\n                                 hyper-res(asserted(ForAll([A,\n                                        B,\n                                        C,\n                                        D,\n                                        E],\n                                        Implies(And(0 <= B,\n                                        0 <= A,\n                                        0 <= C),\n                                        l1_reachable_header_states(0,\n                                        D,\n                                        E,\n                                        B,\n                                        A,\n                                        C)))),\n                                        l1_reachable_header_states(0,\n                                        0,\n                                        9,\n                                        1,\n                                        2,\n                                        0)),\n                                 hyper-res","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l3_bad_invariant_initialization","status":"invalid"},{"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"unsat","query_condition":"l3_bad_invariant_preservation","status":"valid"},{"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"unsat","query_condition":"[l3_v3 <= l3_v6, l3_v3 < l3_v6, l3_v6 - l3_v3 < 0]","status":"valid"},{"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"unsat","query_condition":"[l3_v3 <= l3_v6,\n l3_v3 < l3_v6,\n And(l3_v3 < l3_v6,\n     l3_v1_next == l3_v1,\n     l3_v2_next == l3_v2,\n     l3_v3_next == l3_v3 + 1,\n     l3_v4_next == l3_v4,\n     l3_v5_next == l3_v5,\n     l3_v6_next == l3_v6),\n Not(l3_v6_next - l3_v3_next < l3_v6 - l3_v3)]","status":"valid"}],"components":{"invariant":"invalid","ranking_function":"valid"},"loop_id":"l3","status":"invalid"}
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.

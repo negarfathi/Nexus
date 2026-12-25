@@ -1,0 +1,226 @@
+main===/job/input/input.c:13===19,24,@16
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['        while (y > 1) {', '            while (2*y < x) {', '    while (x > 1) {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Date: 2015-07-06
+ * Author: Thomas Stroeder (stroeder@informatik.rwth-aachen.de)
+ *
+ * This is the Collatz function in the C Integer Programs format.
+ * Comment: termination status unknown
+ */
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int x, y;
+    x = __VERIFIER_nondet_int();
+    while (x > 1) {
+        // inlined mod 2
+        y = x;
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1 = y;
+        while (y > 1) {
+            // >>> Infill Update Begin <<<
+            old_rank1 = new_rank1;
+            // >>> Infill Update End <<<
+            y = y - 2;
+            new_rank1 = y;
+            // >>> Infill Assert <<<
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(y > 1));
+        }
+        if (y == 0) {
+            // inlined div 2
+            while (2*y < x) {
+                y = y + 1;
+            }
+            x = y;
+        } else {
+            x = 3*x + 1;
+        }
+    }
+    return 0;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 42
+  → Lines after preprocessing: 30
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (2 errors)
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Date: 2015-07-06
+ * Author: Thomas Stroeder (stroeder@informatik.rwth-aachen.de)
+ *
+ * This is the Collatz function in the C Integer Programs format.
+ * Comment: termination status unknown
+ */
+
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int x, y;
+    x = __VERIFIER_nondet_int();
+    while (x > 1) {
+        // inlined mod 2
+        y = x;
+        while (y > 1) {
+            y = y - 2;
+        }
+        if (y == 0) {
+            // inlined div 2
+// >>> Infill Define <<<
+            while (2*y < x) {
+// >>> Infill Update Begin <<<
+
+                y = y + 1;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+            }
+            x = y;
+        } else {
+            x = 3*x + 1;
+        }
+    }
+    return 0;
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 39
+  → Lines after preprocessing: 25
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (2 errors)
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+/*
+ * Date: 2015-07-06
+ * Author: Thomas Stroeder (stroeder@informatik.rwth-aachen.de)
+ *
+ * This is the Collatz function in the C Integer Programs format.
+ * Comment: termination status unknown
+ */
+
+
+extern int __VERIFIER_nondet_int(void);
+
+int main() {
+    int x, y;
+    x = __VERIFIER_nondet_int();
+// >>> Infill Define <<<
+    while (x > 1) {
+// >>> Infill Update Begin <<<
+
+        // inlined mod 2
+        y = x;
+        while (y > 1) {
+            y = y - 2;
+        }
+        if (y == 0) {
+            // inlined div 2
+            while (2*y < x) {
+                y = y + 1;
+            }
+            x = y;
+        } else {
+            x = 3*x + 1;
+        }
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+    }
+    return 0;
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 39
+  → Lines after preprocessing: 25
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (2 errors)
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

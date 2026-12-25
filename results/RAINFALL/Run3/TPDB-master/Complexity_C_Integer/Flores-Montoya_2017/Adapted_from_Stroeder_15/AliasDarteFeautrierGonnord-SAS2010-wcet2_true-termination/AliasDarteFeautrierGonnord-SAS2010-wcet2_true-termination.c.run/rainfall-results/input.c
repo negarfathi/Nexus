@@ -1,0 +1,20 @@
+#include <stdlib.h>
+
+extern int __VERIFIER_nondet_int(void);
+
+int foo(int i,int j){
+    int old_rank1;
+    int new_rank1 = 5 - i;
+    while (i < 5) {
+        old_rank1 = new_rank1;
+        j = 0;
+        while (i > 2 && j <= 9) {
+            j = j + 1;
+        }
+        i = i + 1;
+        new_rank1 = 5 - i;
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(i < 5));
+    }
+    return 0;
+}

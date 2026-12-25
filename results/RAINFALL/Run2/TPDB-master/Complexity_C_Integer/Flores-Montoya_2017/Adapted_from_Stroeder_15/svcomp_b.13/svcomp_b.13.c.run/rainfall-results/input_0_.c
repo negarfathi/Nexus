@@ -1,0 +1,37 @@
+#include <stdlib.h>
+
+extern int __VERIFIER_nondet_int(void);
+
+int foo(int c,int x,int y,int z){
+    c = 0;
+    // >>> Infill Define <<<
+    int old_rank1, old_rank2;
+    int new_rank1 = x - z;
+    int new_rank2 = y - z;
+    // >>> Infill Update Begin <<<
+    // >>> Infill Update End <<<
+    while ((x > z) || (y > z)) {
+        // >>> Infill Update Begin <<<
+        old_rank1 = new_rank1;
+        old_rank2 = new_rank2;
+        // >>> Infill Update End <<<
+        if (x > z) {
+            x = x - 1;
+        } else {
+            if (y > z) {
+                y = y - 1;
+            } else {
+                
+            }
+        }
+        c = c + 1;
+        new_rank1 = x - z;
+        new_rank2 = y - z;
+        // >>> Infill Assert <<<
+        //@ assert((old_rank1 >= 0 && old_rank1 > new_rank1) || (new_rank1 < 0 && old_rank1 < 0 && old_rank2 >= 0 && old_rank2 > new_rank2));
+        //@ assert((new_rank2 >= 0) || !(x > z || y > z));
+    }
+    return 0;
+}
+
+

@@ -1,0 +1,3865 @@
+ParseFile===/job/input/input.c:6===42,39,87,91,98,181,195,211,224,231,221,246,253,152,133,115,@35
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['      while (c++ < FileSize && random())', '    while (c++ < FileSize && random())', '        for (int i=0;i<intoken;i++)', '        for (ll=0;ll < intoken; ll++)', '        while (c++ < FileSize && random())', '            while (ncommas < ntokens-1 && c < FileSize)', '              while(c++ < FileSize && random())', '            while (c < FileSize && random())', '              while (random())', '              while (random())', '            for (i=0;i<ncommas;i++)', '            while (random())', '            while (random())', '            while (random() && c < FileSize)', '          while (random() && c < FileSize)', '          while (c++ < FileSize && random())', '  while (c++ < FileSize)']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      int old_rank1;
+      int new_rank1 = FileSize - c;
+      while (c++ < FileSize && random())
+      {
+        old_rank1 = new_rank1;
+
+        {
+
+          new_rank1 = FileSize - c;
+          //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+          //@ assert(new_rank1 >= 0 || !(c < FileSize));
+        }
+        if (random())
+        {
+          lineno++;
+        }
+        c++;
+      }
+
+      /* End of line */
+      if (random())
+      {
+        if(intoken)
+        {
+          num_errors++;
+          intoken = 0;
+        }
+
+        lineno ++;
+      }
+
+      /* Token character */
+      if (intoken && random())
+      {
+        intoken++;
+        if(intoken > BUF_SZ) return;
+      }
+
+      /* Start of a new token */
+      if (random() && !inval && !intoken)
+      {
+        intoken = 0;
+        intoken++;
+      }
+
+      /* End of a token signified by an = */
+      if (random())
+      {
+        if (intoken)
+        {
+          unsigned int ll;
+          intoken = 0;
+          inval = 0;
+          for (int i=0;i<intoken;i++)
+          {
+          }
+          ntokens = 1;
+          for (ll=0;ll < intoken; ll++)
+            if (random()) ntokens++;
+
+          /* Scan ahead to the beginning of the value
+           * and check if the value is a string or not.
+           * This parser DOES strip quotes off of the strings.
+           */
+          while (c++ < FileSize && random())
+          {
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+
+          if (random())
+          {
+            /* Just handle the thing. */
+            int p = 0;
+            if (ntokens > 1)
+            {
+              return;
+            }
+            while (c++ < FileSize && random())
+            {
+
+              /* Make an important decision NOT to include
+               * line feeds in the string parameters
+               */
+              if (random()) p++;
+              if (random())
+              {
+                lineno++;
+              }
+              if(p > BUF_SZ) return;
+            }
+          }
+          else if (random())
+          {
+
+            /* ignore everything else on the line */
+            while (random() && c < FileSize)
+            {
+              c++;
+
+            }
+
+          }
+          else
+          {
+
+            int p = 0;
+            p++;
+            if (ntokens == 1)
+            {
+              /* Simple case. We have an int
+                 or a double which contain no
+                 spaces! */
+              c++;
+
+              while (random() && c < FileSize)
+              {
+                p++;
+                if(p > BUF_SZ) return;
+                c++;
+
+              }
+
+              if (random())
+              {
+
+                lineno++;
+              }
+            }
+            else
+            {
+              /* Harder case of multiple tokens */
+              int ncommas = 0;
+              int pp=0, i;
+              int pt, pv;
+
+              pp++;
+              /* OK, since we only have numbers in the
+                 old input stream, we can go along getting
+                 ntokens-1 commas, stripping spaces, and
+                 make a nice little string.
+                 */
+              c++;
+
+              while (ncommas < ntokens-1 && c < FileSize)
+              {
+                if (random())
+                {
+                  pp++;
+                  if(pp > BUF_SZ) return;
+                }
+                if (random()) ncommas ++;
+                c++;
+
+              }
+              if (random())
+              {
+                /* Great now strip out the spaces */
+                while(c++ < FileSize && random())
+                {
+                  if (random())
+                  {
+
+                    lineno++;
+                  }
+                }
+              }
+
+              /* And tack the rest on */
+              pp++;
+              if(p > BUF_SZ) return;
+
+              c++;
+
+              while (c < FileSize && random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+                c++;
+              }
+
+              /* So parse out the tokens */
+              pt = 0;
+              pv = 0;
+              for (i=0;i<ncommas;i++)
+              {
+                pp = 0;
+                while (random())
+                {
+                  pp++;
+                  pt++;
+                  if(pp > BUF_SZ) return;
+                }
+                pp = 0;
+                while (random())
+                {
+                  pp++;
+                  pv++;
+                  if(pp > BUF_SZ) return;
+                }
+                /* Now remember we are sitting on a comma
+                 * in both our input strings, so bump by one
+                 */
+                pv ++; pt ++;
+              }
+              /* And OK, so now we have one parameter left
+               * so lets handle that
+               */
+              pp = 0;
+              while (random())
+              {
+                  pp++;
+                  pt++;
+                  if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+                pv++;
+              }
+            }
+          }
+        }
+      }
+    }
+
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 277
+  → Lines after preprocessing: 232
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (17 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    // >>> Infill Define <<<
+    int old_rank1;
+    int new_rank1 = FileSize - c;
+    // >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+    // >>> Infill Update End <<<
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+      // >>> Infill Assert <<<
+      //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+      //@ assert(new_rank1 >= 0 || !(c < FileSize));
+      // >>> Infill Update End <<<
+      new_rank1 = FileSize - c;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 278
+  → Lines after preprocessing: 230
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (17 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1 = intoken;
+        for (int i=0;i<intoken;i++)
+        // >>> Infill Update Begin <<<
+        {
+          old_rank1 = new_rank1;
+          // >>> Infill Update End <<<
+          new_rank1 = intoken - i;
+          // >>> Infill Assert <<<
+          //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+          //@ assert(new_rank1 >= 0 || !(i < intoken));
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 276
+  → Lines after preprocessing: 230
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (17 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1 = intoken;
+        for (ll=0;ll < intoken; ll++)
+        // >>> Infill Update Begin <<<
+        {
+          old_rank1 = new_rank1;
+          if (random()) ntokens++;
+        // >>> Infill Update End <<<
+          new_rank1 = inttoken - (ll+1);
+        // >>> Infill Assert <<<
+          //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+          //@ assert(new_rank1 >= 0 || !(ll < intoken));
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 265
+  → Lines after preprocessing: 223
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+
+[✗] Ranking-expression purity check failed (1 errors)
+  - Ranking expression 'inttoken - (ll + 1)' contains disallowed construct: undeclared or macro identifier 'inttoken'.
+code check FALSE! status: 7
+LLM feedback received, waiting for Ultimate verification...
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 265
+  → Lines after preprocessing: 223
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (16 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1;
+        new_rank1 = FileSize - c;
+        while (c++ < FileSize && random())
+        // >>> Infill Update Begin <<<
+        {
+          old_rank1 = new_rank1;
+          if (random())
+          {
+
+            lineno++;
+          }
+        // >>> Infill Update End <<<
+          new_rank1 = FileSize - c;
+        // >>> Infill Assert <<<
+          //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+          //@ assert(new_rank1 >= 0 || !(c < FileSize && random()));
+        }
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 276
+  → Lines after preprocessing: 229
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (17 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+// >>> Infill Define <<<
+            int old_rank1, old_rank2;
+            int new_rank1 = ntokens - 1 - ncommas;
+            int new_rank2 = FileSize - c;
+// >>> Infill Update Begin <<<
+
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+// >>> Infill Update End <<<
+
+              new_rank1 = ntokens - 1 - ncommas;
+              new_rank2 = FileSize - c;
+
+// >>> Infill Assert <<<
+              //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0 && old_rank2 >= 0);
+              //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(ncommas < ntokens-1 && c < FileSize));
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 280
+  → Lines after preprocessing: 229
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (16 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              // >>> Infill Define <<<
+              int old_rank1;
+              int new_rank1 = FileSize - (c-1);
+              // >>> Infill Update Begin <<<
+              old_rank1 = new_rank1;
+              // >>> Infill Update End <<<
+              // >>> Infill Assert <<<
+              //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+              //@ assert(new_rank1 >= 0 || !(c < FileSize && random()));
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 276
+  → Lines after preprocessing: 228
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (17 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+// >>> Infill Define <<<
+            int old_rank1, new_rank1 = FileSize - c;
+            while (c < FileSize && random())
+            {
+              // >>> Infill Update Begin <<<
+              old_rank1 = new_rank1;
+              // >>> Infill Update End <<<
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+              // >>> Infill Assert <<<
+              //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+              //@ assert(new_rank1 >= 0 || !(c < FileSize && random()));
+            }
+// >>> Infill Assert <<<
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 275
+  → Lines after preprocessing: 228
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (17 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              // >>> Infill Define <<<
+              int old_rank1, new_rank1 = BUF_SZ - pp;
+              // >>> Infill Update Begin <<<
+              old_rank1 = new_rank1;
+              // >>> Infill Update End <<<
+              new_rank1 = BUF_SZ - pp;
+              // >>> Infill Assert <<<
+              //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+              //@ assert(new_rank1 >= 0 || !(random()));
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              // >>> Infill Define <<<
+              int old_rank2, new_rank2 = BUF_SZ - pp;
+              // >>> Infill Update Begin <<<
+              old_rank2 = new_rank2;
+              // >>> Infill Update End <<<
+              new_rank2 = BUF_SZ - pp;
+              // >>> Infill Assert <<<
+              //@ assert(old_rank2 > new_rank2 && old_rank2 >= 0);
+              //@ assert(new_rank2 >= 0 || !(random()));
+              while (random())
+              {
+                pp++;
+                pv++;
+                if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 284
+  → Lines after preprocessing: 236
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (16 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              // >>> Infill Define <<<
+              static int old_rank1, new_rank1;
+              new_rank1 = FileSize - c;
+              // >>> Infill Update Begin <<<
+              old_rank1 = new_rank1;
+              // >>> Infill Update End <<<
+              // >>> Infill Assert <<<
+              //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+              //@ assert(new_rank1 >= 0 || !(random()));
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              // >>> Infill Define <<<
+              static int old_rank2, new_rank2;
+              new_rank2 = FileSize - c;
+              // >>> Infill Update Begin <<<
+              old_rank2 = new_rank2;
+              // >>> Infill Update End <<<
+              // >>> Infill Assert <<<
+              //@ assert(old_rank2 > new_rank2 && old_rank2 >= 0);
+              //@ assert(new_rank2 >= 0 || !(random()));
+              while (random())
+              {
+                pp++;
+                pv++;
+                if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 284
+  → Lines after preprocessing: 234
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (16 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+// >>> Infill Define <<<
+            int old_rank1;
+            int new_rank1 = ncommas;
+// >>> Infill Update Begin <<<
+            old_rank1 = new_rank1;
+            new_rank1 = ncommas - i;
+// >>> Infill Update End <<<
+            for (i=0;i<ncommas;i++)
+            {
+// >>> Infill Assert <<<
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(i < ncommas));
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+            while (random())
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+            }
+            pp = 0;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 278
+  → Lines after preprocessing: 232
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[ERROR] AST parsing failed: <input>: At end of input
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cactusADM/src/Cactus/ParseFile.c 	ParseFile
+
+int random();
+
+//O(n)
+void ParseFile(int FileSize, int BUF_SZ)
+{
+  /* Buffers for parsing from the file */
+  /*char *tokens, *value;
+  char *subtoken, *subvalue;*/
+  /* Positions in the buffers */
+  int ntokens;
+  /* Status flags */
+  int intoken, inval;
+  /* Current char. Have to make it an int so we can compare with
+     EOF. See man 3 fgetc
+   */
+  int c = 0;
+  int num_errors; /* number of errors in file parsing */
+
+  num_errors = 0;
+
+  /* avoid compiler warning about unused parameter */
+  //ConfigData = ConfigData;
+
+  /* allocate parse buffers */
+  /*tokens = (char *) malloc (4 * BUF_SZ);
+  value    = tokens + 1*BUF_SZ;
+  subtoken = tokens + 2*BUF_SZ;
+  subvalue = tokens + 3*BUF_SZ;*/
+
+  intoken = 0; inval = 0;
+  int lineno = 0;
+
+  while (c++ < FileSize)
+  {
+
+    /* Main Loop */
+    while (c++ < FileSize && random())
+    {
+      /* Comment line.  So forget rest of line */
+      while (c++ < FileSize && random())
+      {
+
+      }
+      if (random())
+      {
+        lineno++;
+      }
+      c++;
+    }
+
+    /* End of line */
+    if (random())
+    {
+      if(intoken)
+      {
+    	num_errors++;
+        intoken = 0;
+      }
+
+      lineno ++;
+    }
+
+    /* Token character */
+    if (intoken && random())
+    {
+      intoken++;
+      if(intoken > BUF_SZ) return;
+    }
+
+    /* Start of a new token */
+    if (random() && !inval && !intoken)
+    {
+      intoken = 0;
+      intoken++;
+    }
+
+    /* End of a token signified by an = */
+    if (random())
+    {
+      if (intoken)
+      {
+        unsigned int ll;
+        intoken = 0;
+        inval = 0;
+        for (int i=0;i<intoken;i++)
+        {
+        }
+        ntokens = 1;
+        for (ll=0;ll < intoken; ll++)
+          if (random()) ntokens++;
+
+        /* Scan ahead to the beginning of the value
+         * and check if the value is a string or not.
+         * This parser DOES strip quotes off of the strings.
+         */
+        while (c++ < FileSize && random())
+        {
+          if (random())
+          {
+
+            lineno++;
+          }
+        }
+
+        if (random())
+        {
+          /* Just handle the thing. */
+          int p = 0;
+          if (ntokens > 1)
+          {
+            return;
+          }
+          while (c++ < FileSize && random())
+          {
+
+            /* Make an important decision NOT to include
+             * line feeds in the string parameters
+             */
+            if (random()) p++;
+            if (random())
+            {
+              lineno++;
+            }
+            if(p > BUF_SZ) return;
+          }
+        }
+        else if (random())
+        {
+
+          /* ignore everything else on the line */
+          while (random() && c < FileSize)
+          {
+            c++;
+
+          }
+
+        }
+        else
+        {
+
+          int p = 0;
+          p++;
+          if (ntokens == 1)
+          {
+            /* Simple case. We have an int
+               or a double which contain no
+               spaces! */
+            c++;
+
+            while (random() && c < FileSize)
+            {
+              p++;
+              if(p > BUF_SZ) return;
+              c++;
+
+            }
+
+            if (random())
+            {
+
+              lineno++;
+            }
+          }
+          else
+          {
+            /* Harder case of multiple tokens */
+            int ncommas = 0;
+            int pp=0, i;
+            int pt, pv;
+
+            pp++;
+            /* OK, since we only have numbers in the
+               old input stream, we can go along getting
+               ntokens-1 commas, stripping spaces, and
+               make a nice little string.
+               */
+            c++;
+
+            while (ncommas < ntokens-1 && c < FileSize)
+            {
+              if (random())
+              {
+                pp++;
+                if(pp > BUF_SZ) return;
+	          }
+              if (random()) ncommas ++;
+              c++;
+
+            }
+            if (random())
+            {
+              /* Great now strip out the spaces */
+              while(c++ < FileSize && random())
+              {
+                if (random())
+                {
+
+                  lineno++;
+                }
+              }
+            }
+
+            /* And tack the rest on */
+            pp++;
+            if(p > BUF_SZ) return;
+
+            c++;
+
+            while (c < FileSize && random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              c++;
+            }
+
+            /* So parse out the tokens */
+            pt = 0;
+            pv = 0;
+            for (i=0;i<ncommas;i++)
+            {
+              pp = 0;
+              while (random())
+              {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+              }
+              pp = 0;
+              while (random())
+              {
+            	  pp++;
+            	  pv++;
+            	  if(pp > BUF_SZ) return;
+              }
+              /* Now remember we are sitting on a comma
+               * in both our input strings, so bump by one
+               */
+              pv ++; pt ++;
+            }
+            /* And OK, so now we have one parameter left
+             * so lets handle that
+             */
+            pp = 0;
+// >>> Infill Define <<<
+            int old_rank1, new_rank1;
+// >>> Infill Update Begin <<<
+
+            old_rank1 = new_rank1;
+
+            {
+                pp++;
+                pt++;
+                if(pp > BUF_SZ) return;
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !random());
+            }
+            new_rank1 = BUF_SZ - pp;
+            pp = 0;
+// >>> Infill Define <<<
+            int old_rank2, new_rank2;
+            while (random())
+            {
+              pp++;
+              if(pp > BUF_SZ) return;
+              pv++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 279
+  → Lines after preprocessing: 231
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (16 errors)
+  - loop guard contains increment/decrement
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+timeout: sending signal TERM to command ‘docker’
+timeout: sending signal KILL to command ‘docker’

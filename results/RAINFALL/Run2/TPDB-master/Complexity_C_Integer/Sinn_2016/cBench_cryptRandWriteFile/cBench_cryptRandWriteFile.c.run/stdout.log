@@ -1,0 +1,112 @@
+cryptRandWriteFile===/job/input/input.c:4===7,@5
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['\tfor (int i = 0; i < len; i++);', '    while (bytes > 0) {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from security_pgp_d/src/random.c 	cryptRandWriteFile	1220
+
+//Complexity: O(n)
+void cryptRandWriteFile(int bytes) {
+    while (bytes > 0) {
+        int len = (bytes < 256) ? bytes : 256;
+        // >>> Infill Define <<<
+        int old_rank1, new_rank1 = bytes;
+        for (int i = 0; i < len; i++);
+        // >>> Infill Update Begin <<<
+        old_rank1 = new_rank1;
+        // >>> Infill Update End <<<
+        bytes -= len;
+        new_rank1 = bytes;
+        // >>> Infill Assert <<<
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(bytes > 0));
+    }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 21
+  → Lines after preprocessing: 14
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+void cryptRandWriteFile(int bytes) {
+    int old_rank1, old_rank2;
+    int new_rank1 = bytes;
+    int new_rank2 = 0;
+    while (bytes > 0) {
+        old_rank1 = new_rank1;
+        old_rank2 = new_rank2;
+        int len = (bytes < 256) ? bytes : 256;
+        for (int i = 0; i < len; i++);
+        bytes -= len;
+        new_rank1 = bytes;
+        new_rank2 = 0;
+        //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0 && old_rank2 >= 0);
+        //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(bytes > 0));
+    }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 18
+  → Lines after preprocessing: 15
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✅ Captured the first while loop node (program contains only a single loop)
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested for loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.

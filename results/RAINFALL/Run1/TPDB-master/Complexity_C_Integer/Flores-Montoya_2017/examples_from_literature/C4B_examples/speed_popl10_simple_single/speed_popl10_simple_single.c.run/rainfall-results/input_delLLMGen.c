@@ -1,0 +1,21 @@
+
+int nondet();
+
+void speed_popl10_simple_single(int n)
+{
+    int x = 0;
+
+    // >>> Infill Define <<<
+    // >>> Infill Define End <<<
+    while (x < n) {
+        // >>> Infill Update Begin <<<
+        // >>> Infill Update End <<<
+        if (nondet() > 0)
+            x = x + 1;
+        else
+            x = x + 1;
+
+        // >>> Infill Assert <<<
+        // >>> Infill Assert End <<<
+    }
+}

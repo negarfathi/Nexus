@@ -1,0 +1,174 @@
+realheapsort_step2===/job/input/input.c:7===21,@15
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['        while(2*j+1<=N-2-k)', '    for (k=0;k<=N-2;k++)']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int nondet();
+
+void realheapsort_step2(int N)
+{
+  //int t[100];
+  int temp;
+  int k,j,m;
+  if(N > 2){
+  //destruction
+  
+    for (k=0;k<=N-2;k++)
+      {
+        j = 0; m=0;
+        temp =nondet();// t[N-k-1];
+        ;//t[N-k-1]=t[0];
+        ;//t[0]=temp;
+        int old_rank1;
+        int new_rank1 = (N-2-k) - (2*j+1);
+        while(2*j+1<=N-2-k)
+          {
+            old_rank1 = new_rank1;
+            if ((2*j+1==N-2-k) || (nondet()<nondet()))
+              m=2*j+1;
+            else
+              m=2*j+2;
+            if (nondet()>nondet())
+              {//swap j m
+                temp=nondet();//t[m];
+                ;//t[m]=t[j];
+                ;//t[j]=temp;
+                j=m;
+              }
+            else j=N;
+            new_rank1 = (N-2-k) - (2*j+1);
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(2*j+1 <= N-2-k));
+          }
+        
+      }
+  }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 43
+  → Lines after preprocessing: 39
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+
+int nondet();
+
+//realheapsort - destruction only
+//aspic - delay 3 nécessaire, et pas de -nomu dans rank
+// on trouve 
+void realheapsort_step2(int N)
+{
+  //int t[100];
+  int temp;
+  int k,j,m;
+  if(N > 2){
+  //destruction
+  
+// >>> Infill Define <<<
+  int old_rank1, old_rank2;
+  int new_rank1 = N-1;
+  int new_rank2 = N-2;
+// >>> Infill Update Begin <<<
+  for (k=0;k<=N-2;k++)
+  {
+    old_rank1 = new_rank1;
+    old_rank2 = new_rank2;
+    new_rank1 = N-1-k;
+    new_rank2 = N-2-k;
+    j = 0; m=0;
+    temp =nondet();// t[N-k-1];
+    ;//t[N-k-1]=t[0];
+    ;//t[0]=temp;
+    while(2*j+1<=N-2-k)
+    {
+      if ((2*j+1==N-2-k) || (nondet()<nondet()))
+        m=2*j+1;
+      else
+        m=2*j+2;
+      if (nondet()>nondet())
+        {//swap j m
+          temp=nondet();//t[m];
+          ;//t[m]=t[j];
+          ;//t[j]=temp;
+          j=m;
+        }
+      else j=N;
+      
+    }
+// >>> Infill Update End <<<
+    new_rank2 = N-2-k - 2*j;
+// >>> Infill Assert <<<
+    //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0 && old_rank2 >= 0);
+    //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(2*j+1 <= N-2-k));
+  }
+  }
+}
+
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 55
+  → Lines after preprocessing: 45
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNSUPPORTED
+Runtime: 348186 milliseconds

@@ -1,0 +1,203 @@
+subsetdump===/job/input/input.c:6===12,17,@10
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['\t    for (rangestart = cnum; cnum < limit; cnum++) {', '\t\twhile (rangestart < cnum)', '    for (cnum = 0; cnum < limit; cnum++) {']
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cBench office_ispell/src/dump.c subsetdump 883
+
+int random();
+
+//Complexity: O(n)
+void subsetdump(int limit) 
+{
+    int cnum;
+    int rangestart;
+    for (cnum = 0; cnum < limit; cnum++) {
+        if (random()) {
+            // >>> Infill Define <<<
+            int old_rank1;
+            int new_rank1 = limit - cnum;
+            // >>> Infill Update Begin <<<
+            old_rank1 = new_rank1;
+            // >>> Infill Update End <<<
+            // >>> Infill Assert <<<
+            //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+            //@ assert(new_rank1 >= 0 || !(cnum < limit));
+            if (random())
+                break;
+        }
+        if (random()) {
+            while (rangestart < cnum)
+                rangestart++;
+        }
+    }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 31
+  → Lines after preprocessing: 23
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (1 errors)
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+//taken from cBench	office_ispell/src/dump.c	subsetdump	883
+
+int random();
+
+//Complexity: O(n)
+void subsetdump(int limit) 
+{
+    int cnum;
+    int rangestart;
+    for (cnum = 0; cnum < limit; cnum++) {
+        if (random()) {
+            for (rangestart = cnum; cnum < limit; cnum++) {
+                if (random())
+                    break;
+            }
+            if (random()) {
+                // >>> Infill Define <<<
+                int old_rank1;
+                int new_rank1 = cnum - rangestart;
+                while (rangestart < cnum)
+                {
+                    // >>> Infill Update Begin <<<
+                    old_rank1 = new_rank1;
+                    // rangestart++;
+                    rangestart++;
+                    // >>> Infill Update End <<<
+                    new_rank1 = cnum - rangestart;
+                    // >>> Infill Assert <<<
+                    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+                    //@ assert(new_rank1 >= 0 || !(rangestart < cnum));
+                }
+            }
+        }
+    }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 37
+  → Lines after preprocessing: 30
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (2 errors)
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+LLM analysis round 1 started...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+int random();
+
+void subsetdump(int limit) 
+{
+    int cnum;
+    int rangestart;
+    // >>> Infill Define <<<
+    int old_rank1;
+    int new_rank1 = limit;
+    // >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+    // >>> Infill Update End <<<
+    for (cnum = 0; cnum < limit; cnum++) {
+        if (random()) {
+            for (rangestart = cnum; cnum < limit; cnum++) {
+                if (random())
+                    break;
+            }
+            if (random()) {
+                while (rangestart < cnum)
+                    rangestart++;
+            }
+        }
+        // >>> Infill Update End <<<
+        new_rank1 = limit - cnum;
+        // >>> Infill Assert <<<
+        //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+        //@ assert(new_rank1 >= 0 || !(cnum < limit));
+    }
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 32
+  → Lines after preprocessing: 28
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[DEBUG] ✓ Successfully located target loop node
+
+[Step] Checking ranking-expression purity...
+[✓] Ranking-expression purity check passed
+
+[Step] Checking supported program fragment...
+
+[✗] Unsupported program feature (2 errors)
+  - nested for loop inside the loop body
+  - nested while loop inside the loop body
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNSUPPORTED
+Runtime: 125666 milliseconds

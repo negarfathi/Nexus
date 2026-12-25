@@ -1,0 +1,23 @@
+#include <stdlib.h>
+
+extern int __VERIFIER_nondet_int(void);
+
+int foo(int c,int x,int y,int z){
+    c = 0;
+    int old_rank1, old_rank2;
+    int new_rank1 = x - z;
+    int new_rank2 = y - z;
+    while ((x > z) && (y > z)) {
+        old_rank1 = new_rank1;
+        old_rank2 = new_rank2;
+        x = x - 1;
+        y = y - 1;
+        c = c + 1;
+        new_rank1 = x - z;
+        new_rank2 = y - z;
+        //@ assert(((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2)) && old_rank1 >= 0  && old_rank2 >= 0);
+        //@ assert((new_rank1 >= 0  && new_rank2 >= 0) || !((x > z) && (y > z)));
+    }
+    return 0;
+}
+

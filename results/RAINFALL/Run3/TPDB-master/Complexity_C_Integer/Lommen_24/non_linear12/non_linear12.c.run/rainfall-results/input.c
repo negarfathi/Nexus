@@ -1,0 +1,32 @@
+#include <stdlib.h>
+
+extern int __VERIFIER_nondet_int(void);
+
+int non_linear12(int x1, int x2, int x3, int x4) {
+// >>> Infill Define <<<
+  while(x4 > 0) {
+// >>> Infill Update Begin <<<
+
+    if(__VERIFIER_nondet_int()) {
+        int x1_ = x1;
+        int x2_ = x2;
+        x1 = 3*x1_ + 2*x2_ + x3*x3;
+        x2 = -5*x1_ -3*x2_;
+        x4 = x4 - 1;
+    } else {
+        int x1_ = x1;
+        int x2_ = x2;
+        x1 = 3*x1_ + 2*x2_ + x3*x3;
+        x2 = -5*x1_ -3*x2_;
+        x4 = x4 - 1;
+    }
+// >>> Infill Update End <<<
+// >>> Infill Assert <<<
+  }
+  x4 = x1;
+// >>> Infill Define <<<
+  while(x4 > 0) {
+    x4 = x4 - 1;
+  }
+  return 0;
+}

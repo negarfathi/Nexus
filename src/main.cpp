@@ -307,11 +307,13 @@ static bool hasTerminatingParent(const std::string& unresolvedLoopId, const std:
 }
 
 int main(int argc, char *argv[]) {
-    if (argc < 6 || argc > 7) {
+    if (argc < 6 || argc > 9) {
         // changes start
         // Original lines 311-311 (removed or replaced):
-        //         std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|Qwen3-8B|CodeLlama-7B-Instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s)\n";
-        std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|gpt-oss-120b|Qwen3-8B|Qwen3-32B|CodeLlama-7B-Instruct|Llama-3.3-70B-Instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s) [run-id=N]\n";
+        //         std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-5.6-terra|gpt-oss-20b|qwen3-8b|codellama-7b-instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s)\n";
+        // changes start [commercial GPT]
+        std::cerr << "Usage: ./Nexus <path/to/SourceCode.c> llm-model=<gpt-6.3-astra|gpt-6.2-sol|gpt-6.1-terra|gpt-5.6-terra|gpt-oss-20b|gpt-oss-120b|qwen3-8b|qwen3-32b|codellama-7b-instruct|llama-3.3-70b-instruct> max-syntactic-refinements=X max-semantic-refinements=X timeout=X(s) [run-id=N] [results-workbook=PATH] [worksheet=NAME]\n";
+        // changes end [commercial GPT]
         // changes end
         return 1;
     }
@@ -325,19 +327,42 @@ int main(int argc, char *argv[]) {
     }
     const std::string llmModel = modelArgument.substr(10);
     std::string sheetName = llmModel;
-    if (argc == 7) {
-        const std::string runArgument = argv[6];
-        const std::string runId = runArgument.rfind("run-id=", 0) == 0 ? runArgument.substr(7) : "";
-        if (runId.empty() || runId.size() > 5 || runId[0] == '0' ||
-            runId.find_first_not_of("0123456789") != std::string::npos) {
-            std::cerr << "run-id must be a positive integer (1..99999).\n";
+    std::string explicitSheet;
+    std::string runId;
+    std::filesystem::path explicitWorkbook;
+    for (int i = 6; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg.rfind("run-id=", 0) == 0 && runId.empty()) {
+            runId = arg.substr(7);
+            if (runId.empty() || runId.size() > 5 || runId[0] == '0' ||
+                runId.find_first_not_of("0123456789") != std::string::npos) {
+                std::cerr << "Invalid run-id.\n";
+                return 1;
+            }
+        } else if (arg.rfind("results-workbook=", 0) == 0 && explicitWorkbook.empty()) {
+            explicitWorkbook = arg.substr(17);
+            if (!explicitWorkbook.is_absolute() || explicitWorkbook.extension() != ".xlsx") {
+                std::cerr << "results-workbook must be an absolute .xlsx path.\n";
+                return 1;
+            }
+        } else if (arg.rfind("worksheet=", 0) == 0 && explicitSheet.empty()) {
+            explicitSheet = arg.substr(10);
+            if (explicitSheet.empty()) {
+                std::cerr << "Empty worksheet.\n";
+                return 1;
+            }
+        } else {
+            std::cerr << "Unknown or duplicate output option.\n";
             return 1;
         }
-        sheetName += "_Run" + runId;
-        if (sheetName.size() > 31 || sheetName.find_first_of("[]:*?/\\") != std::string::npos) {
-            std::cerr << "Invalid Excel worksheet name.\n";
-            return 1;
-        }
+    }
+    if (!runId.empty()) sheetName += "_Run" + runId;
+    if (!explicitSheet.empty()) sheetName = explicitSheet;
+    if (sheetName.empty() || sheetName.size() > 31 ||
+        sheetName.find_first_of("[]:*?/\\") != std::string::npos ||
+        sheetName.front() == '\'' || sheetName.back() == '\'') {
+        std::cerr << "Invalid Excel worksheet name.\n";
+        return 1;
     }
     std::filesystem::path resultsPath;
 
@@ -354,7 +379,7 @@ int main(int argc, char *argv[]) {
         std::filesystem::path cPath = std::filesystem::canonical(argv[1]);
 
         programResult.programPath = cPath.string();
-        resultsPath = projectRoot / "results_Nexus.xlsx";
+        resultsPath = explicitWorkbook.empty() ? projectRoot / "results_Nexus.xlsx" : explicitWorkbook;
 
         std::ifstream cStream(cPath);
         if (!cStream) {

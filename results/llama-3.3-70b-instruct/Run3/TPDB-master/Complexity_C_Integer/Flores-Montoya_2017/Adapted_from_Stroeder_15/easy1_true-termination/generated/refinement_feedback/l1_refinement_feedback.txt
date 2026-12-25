@@ -1,0 +1,363 @@
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    "l1_v1",
+    40
+  ],
+  "op": "<="
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    "l1_v1",
+    40
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "<=",
+  "args": [
+    "l1_v1",
+    40
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    "l1_v1",
+    40
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: passed
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        40 >= A,
+                                        Not(40 <= A),
+                                        Not(40 >= B)),
+                                     query!4))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(B ==
+                                        2 + A,
+                                        Not(40 <= A),
+                                        Not(0 == D)),
+                                        l1_iteration_steps(A,
+                                        C,
+                                        D,
+                                        B,
+                                        C,
+                                        D)))),
+                       l1_iteration_steps(39,
+                                        2,
+                                        3,
+                                        41,
+                                        2,
+                                        3)),
+             query!4),
+   asserted(Implies(query!4, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v1 = 0]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v3 = -1,
+ l1_v1 = 0,
+ l1_v2_next = 0,
+ l1_v3_next = -1,
+ l1_v1_next = 2,
+ l1_v2 = 0]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"unsat","query_condition":"l1_bad_invariant_initialization","status":"valid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        40 >= A,\n                                        Not(40 <= A),\n                                        Not(40 >= B)),\n                                     query!4))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(B ==\n                                        2 + A,\n                                        Not(40 <= A),\n                                        Not(0 == D)),\n                                        l1_iteration_steps(A,\n                                        C,\n                                        D,\n                                        B,\n                                        C,\n                                        D)))),\n                       l1_iteration_steps(39,\n                                        2,\n                                        3,\n                                        41,\n                                        2,\n                                        3)),\n             query!4),\n   asserted(Implies(query!4, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v1":"0"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[40 >= l1_v1, 40 > l1_v1, l1_v1 - 40 < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_v1":"0","l1_v1_next":"2","l1_v2":"0","l1_v2_next":"0","l1_v3":"-1","l1_v3_next":"-1"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[40 >= l1_v1,\n 40 > l1_v1,\n Or(And(And(40 > l1_v1, 0 == l1_v3),\n        l1_v1_next == l1_v1 + 1,\n        l1_v2_next == l1_v2,\n        l1_v3_next == l1_v3),\n    And(And(40 > l1_v1, 0 != l1_v3),\n        l1_v1_next == l1_v1 + 2,\n        l1_v2_next == l1_v2,\n        l1_v3_next == l1_v3)),\n Not(l1_v1_next - 40 < l1_v1 - 40)]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    "l1_v1",
+    40
+  ],
+  "op": "<="
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v1",
+        1
+      ],
+      "op": "+"
+    },
+    40
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "<=",
+  "args": [
+    "l1_v1",
+    40
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "+",
+      "args": [
+        "l1_v1",
+        1
+      ]
+    },
+    40
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: passed
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        40 >= A,
+                                        Not(40 <= A),
+                                        Not(40 >= B)),
+                                     query!4))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(B ==
+                                        2 + A,
+                                        Not(40 <= A),
+                                        Not(0 == D)),
+                                        l1_iteration_steps(A,
+                                        C,
+                                        D,
+                                        B,
+                                        C,
+                                        D)))),
+                       l1_iteration_steps(39,
+                                        2,
+                                        3,
+                                        41,
+                                        2,
+                                        3)),
+             query!4),
+   asserted(Implies(query!4, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v1 = 0]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v3 = -1,
+ l1_v1 = 0,
+ l1_v2_next = 0,
+ l1_v3_next = -1,
+ l1_v1_next = 2,
+ l1_v2 = 0]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"unsat","query_condition":"l1_bad_invariant_initialization","status":"valid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        40 >= A,\n                                        Not(40 <= A),\n                                        Not(40 >= B)),\n                                     query!4))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(B ==\n                                        2 + A,\n                                        Not(40 <= A),\n                                        Not(0 == D)),\n                                        l1_iteration_steps(A,\n                                        C,\n                                        D,\n                                        B,\n                                        C,\n                                        D)))),\n                       l1_iteration_steps(39,\n                                        2,\n                                        3,\n                                        41,\n                                        2,\n                                        3)),\n             query!4),\n   asserted(Implies(query!4, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v1":"0"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[40 >= l1_v1, 40 > l1_v1, l1_v1 + 1 - 40 < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_v1":"0","l1_v1_next":"2","l1_v2":"0","l1_v2_next":"0","l1_v3":"-1","l1_v3_next":"-1"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[40 >= l1_v1,\n 40 > l1_v1,\n Or(And(And(40 > l1_v1, 0 == l1_v3),\n        l1_v1_next == l1_v1 + 1,\n        l1_v2_next == l1_v2,\n        l1_v3_next == l1_v3),\n    And(And(40 > l1_v1, 0 != l1_v3),\n        l1_v1_next == l1_v1 + 2,\n        l1_v2_next == l1_v2,\n        l1_v3_next == l1_v3)),\n Not(l1_v1_next + 1 - 40 < l1_v1 + 1 - 40)]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v1",
+        1
+      ],
+      "op": "+"
+    },
+    40
+  ],
+  "op": "<="
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v1",
+        1
+      ],
+      "op": "+"
+    },
+    40
+  ],
+  "op": "-"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "<=",
+  "args": [
+    {
+      "op": "+",
+      "args": [
+        "l1_v1",
+        1
+      ]
+    },
+    40
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "-",
+  "args": [
+    {
+      "op": "+",
+      "args": [
+        "l1_v1",
+        1
+      ]
+    },
+    40
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: passed
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        B,
+                                        D,
+                                        F),
+                                        39 >= A,
+                                        Not(40 <= A),
+                                        Not(39 >= B)),
+                                     query!4))),
+             hyper-res(asserted(ForAll([A, B, C, D],
+                                       Implies(And(B ==
+                                        2 + A,
+                                        Not(40 <= A),
+                                        Not(0 == D)),
+                                        l1_iteration_steps(A,
+                                        C,
+                                        D,
+                                        B,
+                                        C,
+                                        D)))),
+                       l1_iteration_steps(38,
+                                        2,
+                                        3,
+                                        40,
+                                        2,
+                                        3)),
+             query!4),
+   asserted(Implies(query!4, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v1 = 0]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v3 = -1,
+ l1_v1 = 0,
+ l1_v2_next = 0,
+ l1_v3_next = -1,
+ l1_v1_next = 2,
+ l1_v2 = 0]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"unsat","query_condition":"l1_bad_invariant_initialization","status":"valid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C, D, E, F],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        B,\n                                        D,\n                                        F),\n                                        39 >= A,\n                                        Not(40 <= A),\n                                        Not(39 >= B)),\n                                     query!4))),\n             hyper-res(asserted(ForAll([A, B, C, D],\n                                       Implies(And(B ==\n                                        2 + A,\n                                        Not(40 <= A),\n                                        Not(0 == D)),\n                                        l1_iteration_steps(A,\n                                        C,\n                                        D,\n                                        B,\n                                        C,\n                                        D)))),\n                       l1_iteration_steps(38,\n                                        2,\n                                        3,\n                                        40,\n                                        2,\n                                        3)),\n             query!4),\n   asserted(Implies(query!4, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v1":"0"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[40 >= l1_v1 + 1, 40 > l1_v1, l1_v1 + 1 - 40 < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_v1":"0","l1_v1_next":"2","l1_v2":"0","l1_v2_next":"0","l1_v3":"-1","l1_v3_next":"-1"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[40 >= l1_v1 + 1,\n 40 > l1_v1,\n Or(And(And(40 > l1_v1, 0 == l1_v3),\n        l1_v1_next == l1_v1 + 1,\n        l1_v2_next == l1_v2,\n        l1_v3_next == l1_v3),\n    And(And(40 > l1_v1, 0 != l1_v3),\n        l1_v1_next == l1_v1 + 2,\n        l1_v2_next == l1_v2,\n        l1_v3_next == l1_v3)),\n Not(l1_v1_next + 1 - 40 < l1_v1 + 1 - 40)]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 1 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 2 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.

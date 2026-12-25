@@ -1,0 +1,60 @@
+t11===/job/input/input.c:1===@3
+-------------------------
+LLM max rounds: 1
+LLM iterations: 5
+Data path: /job/input
+Result path: /job/rainfall-results
+Platform: deepseek
+Model: gpt-oss-20b
+-------------------------
+Found 1 C files. Starting analysis...
+Progress: 0/1 files processed, 0 proved to terminate.
+Processing (1/1): input.c
+Analyzing loops: ['  while (n>x) {']
+LLM analysis round 1 started...
+LLM call failed (attempt 1/3), waiting and retrying...
+LLM feedback received, waiting for Ultimate verification...
+#include <stdlib.h>
+
+void t11(int x, int y, int n, int m)
+{
+  // >>> Infill Define <<<
+  int old_rank1, old_rank2;
+  int new_rank1 = n - x;
+  int new_rank2 = m - y;
+  // >>> Infill Update Begin <<<
+  old_rank1 = new_rank1;
+  old_rank2 = new_rank2;
+  // >>> Infill Update End <<<
+  if (m > y)
+    y = y + 1;
+  else
+    x = x + 1;
+  // >>> Infill Assert <<<
+  //@ assert((old_rank1 > new_rank1) || (old_rank1 == new_rank1 && old_rank2 > new_rank2) && old_rank1 >= 0 && old_rank2 >= 0);
+  //@ assert((new_rank1 >= 0 && new_rank2 >= 0) || !(n > x));
+}
+save result: /job/rainfall-results/input.c
+============================================================
+🔍 Starting rank consistency check | Strategy: locate the first while loop in the program (single loop)
+[INFO] ℹ️  Ignoring guard parameter: '' (program contains only one while loop)
+============================================================
+
+[Step] Preprocessing C code: remove preprocessor directives + all comments
+  Original code lines: 20
+  → Lines after preprocessing: 16
+  → Preprocessing done, ready for AST parsing
+
+[Step] Parsing C code into AST...
+[DEBUG] AST parsing successful ✓
+
+[Step] Locating the first while loop in the program (single loop)...
+[ERROR] ❌ No while loop node found
+Candidate uses an unsupported construct; stopping this loop.
+save result: /job/rainfall-results/result_dict.txt
+Analysis completed for 1 files. 0 programs proved to terminate.
+
+Analysis completed. Results saved.
+
+UNKNOWN
+Runtime: 368398 milliseconds

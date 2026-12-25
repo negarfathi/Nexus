@@ -1,0 +1,662 @@
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ],
+      "op": "<="
+    },
+    {
+      "args": [
+        "l1_v8",
+        0
+      ],
+      "op": ">="
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    "l1_v8",
+    {
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ],
+      "op": "+"
+    }
+  ],
+  "op": "+"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": "<=",
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ]
+    },
+    {
+      "op": ">=",
+      "args": [
+        "l1_v8",
+        0
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "+",
+  "args": [
+    "l1_v8",
+    {
+      "op": "+",
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C],
+                             Implies(Or(Not(A <= B),
+                                        Not(0 <= C)),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A,
+                              B,
+                              C,
+                              D,
+                              E,
+                              F,
+                              G,
+                              H,
+                              I,
+                              J,
+                              K,
+                              L,
+                              M,
+                              N,
+                              O,
+                              P],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        G,
+                                        I,
+                                        K,
+                                        M,
+                                        O,
+                                        B,
+                                        D,
+                                        F,
+                                        H,
+                                        J,
+                                        L,
+                                        N,
+                                        P),
+                                        0 <= O,
+                                        K <= M,
+                                        Or(Not(0 <= P),
+                                        Not(L <= N)),
+                                        K >= M),
+                                     query!10))),
+             hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        H,
+                                        I,
+                                        J,
+                                        K],
+                                       Implies(And(K ==
+                                        -1 + J,
+                                        C == 1 + B,
+                                        G >= I,
+                                        Not(J <= 1),
+                                        H == -1 + G + J),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        I,
+                                        J,
+                                        A,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        H,
+                                        I,
+                                        K)))),
+                       l1_iteration_steps(3,
+                                        -1,
+                                        4,
+                                        5,
+                                        6,
+                                        0,
+                                        0,
+                                        2,
+                                        3,
+                                        0,
+                                        4,
+                                        5,
+                                        6,
+                                        1,
+                                        0,
+                                        1)),
+             query!10),
+   asserted(Implies(query!10, False)),
+   False)
+
+RANKING_NONNEGATIVITY: failed - the ranking function can be negative while the invariant and loop guard hold.
+COUNTEREXAMPLE:
+[l1_v8 = 1, l1_v7 = -1, l1_v6 = -1]
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v6 = 0,
+ l1_v4_next = 0,
+ l1_v8 = 2,
+ l1_v3_next = 0,
+ l1_v7 = 0,
+ l1_v6_next = 1,
+ l1_v5_next = 0,
+ l1_v7_next = 0,
+ l1_v2_next = 0,
+ l1_v1_next = 0,
+ l1_v8_next = 1,
+ l1_v1 = 0,
+ l1_v3 = 0,
+ l1_v2 = -1,
+ l1_v4 = 0,
+ l1_v5 = 0]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C],\n                             Implies(Or(Not(A <= B),\n                                        Not(0 <= C)),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A,\n                              B,\n                              C,\n                              D,\n                              E,\n                              F,\n                              G,\n                              H,\n                              I,\n                              J,\n                              K,\n                              L,\n                              M,\n                              N,\n                              O,\n                              P],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        G,\n                                        I,\n                                        K,\n                                        M,\n                                        O,\n                                        B,\n                                        D,\n                                        F,\n                                        H,\n                                        J,\n                                        L,\n                                        N,\n                                        P),\n                                        0 <= O,\n                                        K <= M,\n                                        Or(Not(0 <= P),\n                                        Not(L <= N)),\n                                        K >= M),\n                                     query!10))),\n             hyper-res(asserted(ForAll([A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F,\n                                        G,\n                                        H,\n                                        I,\n                                        J,\n                                        K],\n                                       Implies(And(K ==\n                                        -1 + J,\n                                        C == 1 + B,\n                                        G >= I,\n                                        Not(J <= 1),\n                                        H == -1 + G + J),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        D,\n                                        E,\n                                        F,\n                                        G,\n                                        I,\n                                        J,\n                                        A,\n                                        C,\n                                        D,\n                                        E,\n                                        F,\n                                        H,\n                                        I,\n                                        K)))),\n                       l1_iteration_steps(3,\n                                        -1,\n                                        4,\n                                        5,\n                                        6,\n                                        0,\n                                        0,\n                                        2,\n                                        3,\n                                        0,\n                                        4,\n                                        5,\n                                        6,\n                                        1,\n                                        0,\n                                        1)),\n             query!10),\n   asserted(Implies(query!10, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"counterexample":{"assignments":{"l1_v6":"-1","l1_v7":"-1","l1_v8":"1"},"kind":"model"},"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"sat","query_condition":"[And(l1_v6 <= l1_v7, 0 <= l1_v8),\n l1_v6 >= l1_v7,\n l1_v8 + l1_v6 + l1_v7 < 0]","status":"invalid"},{"counterexample":{"assignments":{"l1_v1":"0","l1_v1_next":"0","l1_v2":"-1","l1_v2_next":"0","l1_v3":"0","l1_v3_next":"0","l1_v4":"0","l1_v4_next":"0","l1_v5":"0","l1_v5_next":"0","l1_v6":"0","l1_v6_next":"1","l1_v7":"0","l1_v7_next":"0","l1_v8":"2","l1_v8_next":"1"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(l1_v6 <= l1_v7, 0 <= l1_v8),\n l1_v6 >= l1_v7,\n Or(And(And(l1_v6 >= l1_v7, 1 < l1_v8),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 + 1,\n        l1_v3_next == l1_v3,\n        l1_v4_next == l1_v4,\n        l1_v5_next == l1_v5,\n        l1_v6_next == l1_v6 + l1_v8 - 1,\n        l1_v7_next == l1_v7,\n        l1_v8_next == l1_v8 - 1),\n    And(And(l1_v6 >= l1_v7, 1 >= l1_v8),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 + 1,\n        l1_v3_next == l1_v3,\n        l1_v4_next == l1_v4,\n        l1_v5_next == l1_v5,\n        l1_v6_next == l1_v6,\n        l1_v7_next == l1_v7 + 1,\n        l1_v8_next == l1_v8)),\n Not(l1_v8_next + l1_v6_next + l1_v7_next <\n     l1_v8 + l1_v6 + l1_v7)]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 1 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ],
+      "op": "<="
+    },
+    {
+      "args": [
+        "l1_v8",
+        0
+      ],
+      "op": ">="
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    "l1_v8",
+    {
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ],
+      "op": "-"
+    }
+  ],
+  "op": "+"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": "<=",
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ]
+    },
+    {
+      "op": ">=",
+      "args": [
+        "l1_v8",
+        0
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "+",
+  "args": [
+    "l1_v8",
+    {
+      "op": "-",
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C],
+                             Implies(Or(Not(A <= B),
+                                        Not(0 <= C)),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A,
+                              B,
+                              C,
+                              D,
+                              E,
+                              F,
+                              G,
+                              H,
+                              I,
+                              J,
+                              K,
+                              L,
+                              M,
+                              N,
+                              O,
+                              P],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        G,
+                                        I,
+                                        K,
+                                        M,
+                                        O,
+                                        B,
+                                        D,
+                                        F,
+                                        H,
+                                        J,
+                                        L,
+                                        N,
+                                        P),
+                                        0 <= O,
+                                        K <= M,
+                                        Or(Not(0 <= P),
+                                        Not(L <= N)),
+                                        K >= M),
+                                     query!10))),
+             hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        H,
+                                        I,
+                                        J,
+                                        K],
+                                       Implies(And(K ==
+                                        -1 + J,
+                                        C == 1 + B,
+                                        G >= I,
+                                        Not(J <= 1),
+                                        H == -1 + G + J),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        I,
+                                        J,
+                                        A,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        H,
+                                        I,
+                                        K)))),
+                       l1_iteration_steps(3,
+                                        -1,
+                                        4,
+                                        5,
+                                        6,
+                                        0,
+                                        0,
+                                        2,
+                                        3,
+                                        0,
+                                        4,
+                                        5,
+                                        6,
+                                        1,
+                                        0,
+                                        1)),
+             query!10),
+   asserted(Implies(query!10, False)),
+   False)
+
+RANKING_NONNEGATIVITY: passed
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v6 = 0,
+ l1_v4_next = 0,
+ l1_v8 = 2,
+ l1_v3_next = 0,
+ l1_v7 = 0,
+ l1_v6_next = 1,
+ l1_v5_next = 0,
+ l1_v7_next = 0,
+ l1_v2_next = 0,
+ l1_v1_next = 0,
+ l1_v8_next = 1,
+ l1_v1 = 0,
+ l1_v3 = 0,
+ l1_v2 = -1,
+ l1_v4 = 0,
+ l1_v5 = 0]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C],\n                             Implies(Or(Not(A <= B),\n                                        Not(0 <= C)),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A,\n                              B,\n                              C,\n                              D,\n                              E,\n                              F,\n                              G,\n                              H,\n                              I,\n                              J,\n                              K,\n                              L,\n                              M,\n                              N,\n                              O,\n                              P],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        G,\n                                        I,\n                                        K,\n                                        M,\n                                        O,\n                                        B,\n                                        D,\n                                        F,\n                                        H,\n                                        J,\n                                        L,\n                                        N,\n                                        P),\n                                        0 <= O,\n                                        K <= M,\n                                        Or(Not(0 <= P),\n                                        Not(L <= N)),\n                                        K >= M),\n                                     query!10))),\n             hyper-res(asserted(ForAll([A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F,\n                                        G,\n                                        H,\n                                        I,\n                                        J,\n                                        K],\n                                       Implies(And(K ==\n                                        -1 + J,\n                                        C == 1 + B,\n                                        G >= I,\n                                        Not(J <= 1),\n                                        H == -1 + G + J),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        D,\n                                        E,\n                                        F,\n                                        G,\n                                        I,\n                                        J,\n                                        A,\n                                        C,\n                                        D,\n                                        E,\n                                        F,\n                                        H,\n                                        I,\n                                        K)))),\n                       l1_iteration_steps(3,\n                                        -1,\n                                        4,\n                                        5,\n                                        6,\n                                        0,\n                                        0,\n                                        2,\n                                        3,\n                                        0,\n                                        4,\n                                        5,\n                                        6,\n                                        1,\n                                        0,\n                                        1)),\n             query!10),\n   asserted(Implies(query!10, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"unsat","query_condition":"[And(l1_v6 <= l1_v7, 0 <= l1_v8),\n l1_v6 >= l1_v7,\n l1_v8 + l1_v6 - l1_v7 < 0]","status":"valid"},{"counterexample":{"assignments":{"l1_v1":"0","l1_v1_next":"0","l1_v2":"-1","l1_v2_next":"0","l1_v3":"0","l1_v3_next":"0","l1_v4":"0","l1_v4_next":"0","l1_v5":"0","l1_v5_next":"0","l1_v6":"0","l1_v6_next":"1","l1_v7":"0","l1_v7_next":"0","l1_v8":"2","l1_v8_next":"1"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(l1_v6 <= l1_v7, 0 <= l1_v8),\n l1_v6 >= l1_v7,\n Or(And(And(l1_v6 >= l1_v7, 1 < l1_v8),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 + 1,\n        l1_v3_next == l1_v3,\n        l1_v4_next == l1_v4,\n        l1_v5_next == l1_v5,\n        l1_v6_next == l1_v6 + l1_v8 - 1,\n        l1_v7_next == l1_v7,\n        l1_v8_next == l1_v8 - 1),\n    And(And(l1_v6 >= l1_v7, 1 >= l1_v8),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 + 1,\n        l1_v3_next == l1_v3,\n        l1_v4_next == l1_v4,\n        l1_v5_next == l1_v5,\n        l1_v6_next == l1_v6,\n        l1_v7_next == l1_v7 + 1,\n        l1_v8_next == l1_v8)),\n Not(l1_v8_next + l1_v6_next - l1_v7_next <\n     l1_v8 + l1_v6 - l1_v7)]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+==================== SYNTACTIC FEEDBACK ====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "args": [
+    {
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ],
+      "op": "<="
+    },
+    {
+      "args": [
+        "l1_v8",
+        0
+      ],
+      "op": ">="
+    }
+  ],
+  "op": "and"
+}
+
+RANKING_FUNCTION:
+{
+  "args": [
+    "l1_v8",
+    {
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ],
+      "op": "*"
+    }
+  ],
+  "op": "+"
+}
+
+FEEDBACK:
+No syntactic issues.
+
+===================== SEMANTIC FEEDBACK =====================
+TARGET_LOOP: l1
+CANDIDATE_KIND: terminating
+
+INVARIANT:
+{
+  "op": "and",
+  "args": [
+    {
+      "op": "<=",
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ]
+    },
+    {
+      "op": ">=",
+      "args": [
+        "l1_v8",
+        0
+      ]
+    }
+  ]
+}
+
+RANKING_FUNCTION:
+{
+  "op": "+",
+  "args": [
+    "l1_v8",
+    {
+      "op": "*",
+      "args": [
+        "l1_v6",
+        "l1_v7"
+      ]
+    }
+  ]
+}
+
+FEEDBACK:
+INVARIANT_INITIALIZATION: failed - a reachable entry state violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A, B, C],
+                             Implies(Or(Not(A <= B),
+                                        Not(0 <= C)),
+                                     query!0))),
+             query!0),
+   asserted(Implies(query!0, False)),
+   False)
+
+INVARIANT_PRESERVATION: failed - a completed loop iteration can reach a next state that violates the invariant.
+COUNTEREXAMPLE:
+mp(hyper-res(asserted(ForAll([A,
+                              B,
+                              C,
+                              D,
+                              E,
+                              F,
+                              G,
+                              H,
+                              I,
+                              J,
+                              K,
+                              L,
+                              M,
+                              N,
+                              O,
+                              P],
+                             Implies(And(l1_iteration_steps(A,
+                                        C,
+                                        E,
+                                        G,
+                                        I,
+                                        K,
+                                        M,
+                                        O,
+                                        B,
+                                        D,
+                                        F,
+                                        H,
+                                        J,
+                                        L,
+                                        N,
+                                        P),
+                                        0 <= O,
+                                        K <= M,
+                                        Or(Not(0 <= P),
+                                        Not(L <= N)),
+                                        K >= M),
+                                     query!10))),
+             hyper-res(asserted(ForAll([A,
+                                        B,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        H,
+                                        I,
+                                        J,
+                                        K],
+                                       Implies(And(K ==
+                                        -1 + J,
+                                        C == 1 + B,
+                                        G >= I,
+                                        Not(J <= 1),
+                                        H == -1 + G + J),
+                                        l1_iteration_steps(A,
+                                        B,
+                                        D,
+                                        E,
+                                        F,
+                                        G,
+                                        I,
+                                        J,
+                                        A,
+                                        C,
+                                        D,
+                                        E,
+                                        F,
+                                        H,
+                                        I,
+                                        K)))),
+                       l1_iteration_steps(3,
+                                        -1,
+                                        4,
+                                        5,
+                                        6,
+                                        0,
+                                        0,
+                                        2,
+                                        3,
+                                        0,
+                                        4,
+                                        5,
+                                        6,
+                                        1,
+                                        0,
+                                        1)),
+             query!10),
+   asserted(Implies(query!10, False)),
+   False)
+
+RANKING_NONNEGATIVITY: passed
+
+RANKING_DECREASE: failed - a completed loop iteration can fail to strictly decrease the ranking function.
+COUNTEREXAMPLE:
+[l1_v3_next = 0,
+ l1_v4_next = 0,
+ l1_v5_next = 0,
+ l1_v1_next = 0,
+ l1_v2_next = 0,
+ l1_v7 = 6,
+ l1_v6 = 6,
+ l1_v8_next = 1,
+ l1_v8 = 2,
+ l1_v6_next = 7,
+ l1_v7_next = 6,
+ l1_v5 = 0,
+ l1_v4 = 0,
+ l1_v3 = 0,
+ l1_v2 = -1,
+ l1_v1 = 0]
+
+
+INVARIANT_RESULT: "invalid"
+RANKING_FUNCTION_RESULT: "invalid"
+VALIDATION_SUMMARY_JSON:{"candidate_kind":"terminating","checks":[{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A, B, C],\n                             Implies(Or(Not(A <= B),\n                                        Not(0 <= C)),\n                                     query!0))),\n             query!0),\n   asserted(Implies(query!0, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a reachable entry state violates the invariant.","expected":"unsat","name":"INVARIANT_INITIALIZATION","observed":"sat","query_condition":"l1_bad_invariant_initialization","status":"invalid"},{"counterexample":{"answer_expression":"mp(hyper-res(asserted(ForAll([A,\n                              B,\n                              C,\n                              D,\n                              E,\n                              F,\n                              G,\n                              H,\n                              I,\n                              J,\n                              K,\n                              L,\n                              M,\n                              N,\n                              O,\n                              P],\n                             Implies(And(l1_iteration_steps(A,\n                                        C,\n                                        E,\n                                        G,\n                                        I,\n                                        K,\n                                        M,\n                                        O,\n                                        B,\n                                        D,\n                                        F,\n                                        H,\n                                        J,\n                                        L,\n                                        N,\n                                        P),\n                                        0 <= O,\n                                        K <= M,\n                                        Or(Not(0 <= P),\n                                        Not(L <= N)),\n                                        K >= M),\n                                     query!10))),\n             hyper-res(asserted(ForAll([A,\n                                        B,\n                                        C,\n                                        D,\n                                        E,\n                                        F,\n                                        G,\n                                        H,\n                                        I,\n                                        J,\n                                        K],\n                                       Implies(And(K ==\n                                        -1 + J,\n                                        C == 1 + B,\n                                        G >= I,\n                                        Not(J <= 1),\n                                        H == -1 + G + J),\n                                        l1_iteration_steps(A,\n                                        B,\n                                        D,\n                                        E,\n                                        F,\n                                        G,\n                                        I,\n                                        J,\n                                        A,\n                                        C,\n                                        D,\n                                        E,\n                                        F,\n                                        H,\n                                        I,\n                                        K)))),\n                       l1_iteration_steps(3,\n                                        -1,\n                                        4,\n                                        5,\n                                        6,\n                                        0,\n                                        0,\n                                        2,\n                                        3,\n                                        0,\n                                        4,\n                                        5,\n                                        6,\n                                        1,\n                                        0,\n                                        1)),\n             query!10),\n   asserted(Implies(query!10, False)),\n   False)","kind":"fixedpoint_answer"},"description":"a completed loop iteration can reach a next state that violates the invariant.","expected":"unsat","name":"INVARIANT_PRESERVATION","observed":"sat","query_condition":"l1_bad_invariant_preservation","status":"invalid"},{"description":"the ranking function can be negative while the invariant and loop guard hold.","expected":"unsat","name":"RANKING_NONNEGATIVITY","observed":"unsat","query_condition":"[And(l1_v6 <= l1_v7, 0 <= l1_v8),\n l1_v6 >= l1_v7,\n l1_v8 + l1_v6*l1_v7 < 0]","status":"valid"},{"counterexample":{"assignments":{"l1_v1":"0","l1_v1_next":"0","l1_v2":"-1","l1_v2_next":"0","l1_v3":"0","l1_v3_next":"0","l1_v4":"0","l1_v4_next":"0","l1_v5":"0","l1_v5_next":"0","l1_v6":"6","l1_v6_next":"7","l1_v7":"6","l1_v7_next":"6","l1_v8":"2","l1_v8_next":"1"},"kind":"model"},"description":"a completed loop iteration can fail to strictly decrease the ranking function.","expected":"unsat","name":"RANKING_DECREASE","observed":"sat","query_condition":"[And(l1_v6 <= l1_v7, 0 <= l1_v8),\n l1_v6 >= l1_v7,\n Or(And(And(l1_v6 >= l1_v7, 1 < l1_v8),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 + 1,\n        l1_v3_next == l1_v3,\n        l1_v4_next == l1_v4,\n        l1_v5_next == l1_v5,\n        l1_v6_next == l1_v6 + l1_v8 - 1,\n        l1_v7_next == l1_v7,\n        l1_v8_next == l1_v8 - 1),\n    And(And(l1_v6 >= l1_v7, 1 >= l1_v8),\n        l1_v1_next == l1_v1,\n        l1_v2_next == l1_v2 + 1,\n        l1_v3_next == l1_v3,\n        l1_v4_next == l1_v4,\n        l1_v5_next == l1_v5,\n        l1_v6_next == l1_v6,\n        l1_v7_next == l1_v7 + 1,\n        l1_v8_next == l1_v8)),\n Not(l1_v8_next + l1_v6_next*l1_v7_next <\n     l1_v8 + l1_v6*l1_v7)]","status":"invalid"}],"components":{"invariant":"invalid","ranking_function":"invalid"},"loop_id":"l1","status":"invalid"}
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 3 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.
+
+===================== REFINEMENT CONTROL FEEDBACK =====================
+The new candidate duplicates attempt 7 exactly. It has already been attempted; no proof was inferred from this repetition. Produce a genuinely different witness using the loop semantics and prior validator feedback. Do not infer that the opposite termination classification is true merely because one candidate failed.

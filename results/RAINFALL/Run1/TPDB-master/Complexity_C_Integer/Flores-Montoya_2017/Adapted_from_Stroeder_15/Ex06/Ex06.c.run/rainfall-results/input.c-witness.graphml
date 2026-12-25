@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+<key id="programfile" attr.name="programfile" for="graph"/>
+<key id="sourcecodelang" attr.name="sourcecodelang" for="graph"/>
+<key id="creationtime" attr.name="creationtime" for="graph"/>
+<key id="witness-type" attr.name="witness-type" for="graph"/>
+<key id="entry" attr.name="entry" for="node">
+<default>false</default>
+</key>
+<key id="nodetype" attr.name="nodetype" for="node">
+<default>path</default>
+</key>
+<key id="violation" attr.name="violation" for="node">
+<default>false</default>
+</key>
+<key id="cyclehead" attr.name="cyclehead" for="node">
+<default>false</default>
+</key>
+<key id="invariant" attr.name="invariant" for="node">
+<default>true</default>
+</key>
+<key id="threadId" attr.name="threadId" for="edge"/>
+<key id="endline" attr.name="endline" for="edge"/>
+<key id="enterLoopHead" attr.name="enterLoopHead" for="edge">
+<default>false</default>
+</key>
+<key id="createThread" attr.name="createThread" for="edge"/>
+<key id="enterFunction" attr.name="enterFunction" for="edge"/>
+<key id="startline" attr.name="startline" for="edge"/>
+<key id="returnFrom" attr.name="returnFrom" for="edge"/>
+<key id="assumption" attr.name="assumption" for="edge"/>
+<key id="tokens" attr.name="tokens" for="edge"/>
+<key id="control" attr.name="control" for="edge"/>
+<key id="originfile" attr.name="originfile" for="edge">
+<default>/job/rainfall-results/input.c</default>
+</key>
+<key id="sourcecode" attr.name="sourcecode" for="edge"/>
+<graph edgedefault="directed">
+<data key="programfile">/job/rainfall-results/input.c</data>
+<data key="sourcecodelang">C</data>
+<data key="creationtime">2026-12-10T17:59:48Z</data>
+<data key="witness-type">violation_witness</data>
+<node id="N0">
+<data key="entry">true</data>
+</node>
+<node id="N1"/>
+<node id="N2"/>
+<node id="N3"/>
+<node id="N4"/>
+<node id="N5"/>
+<node id="N6"/>
+<node id="N7"/>
+<node id="N8"/>
+<node id="N9">
+<data key="violation">true</data>
+</node>
+<edge id="E0" source="N0" target="N1">
+<data key="endline">21</data>
+<data key="startline">5</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">int foo(int i){
+    int old_rank1;
+    int new_rank1 = (i &gt;= 0 ? i : -i);
+    while (i &gt;= -5 &amp;&amp; i &lt;= 5) {
+        old_rank1 = new_rank1;
+        if (i &gt; 0) {
+            i = i-1;
+        }
+        if (i &lt; 0) {
+            i = i+1;
+        }
+        new_rank1 = (i &gt;= 0 ? i : -i);
+        //@ assert(old_rank1 &gt; new_rank1 &amp;&amp; old_rank1 &gt;= 0);
+        //@ assert(new_rank1 &gt;= 0 || !(i &gt;= -5 &amp;&amp; i &lt;= 5));
+    }
+    return 0;
+}</data>
+</edge>
+<edge id="E1" source="N1" target="N2">
+<data key="endline">6</data>
+<data key="startline">6</data>
+<data key="assumption">i == 0 &amp;&amp; new_rank1 == 0</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">int old_rank1;</data>
+</edge>
+<edge id="E2" source="N2" target="N3">
+<data key="endline">7</data>
+<data key="startline">7</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">int new_rank1 = (i &gt;= 0 ? i : -i);</data>
+</edge>
+<edge id="E3" source="N3" target="N4">
+<data key="endline">8</data>
+<data key="startline">8</data>
+<data key="assumption">old_rank1 == 0 &amp;&amp; i == 0</data>
+<data key="control">condition-true</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">[i &gt;= -5 &amp;&amp; i &lt;= 5]</data>
+</edge>
+<edge id="E4" source="N4" target="N5">
+<data key="endline">9</data>
+<data key="startline">9</data>
+<data key="assumption">i == 0 &amp;&amp; old_rank1 == 0</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">old_rank1 = new_rank1</data>
+</edge>
+<edge id="E5" source="N5" target="N6">
+<data key="endline">10</data>
+<data key="startline">10</data>
+<data key="assumption">old_rank1 == 0 &amp;&amp; i == 0</data>
+<data key="control">condition-false</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">[!(i &gt; 0)]</data>
+</edge>
+<edge id="E6" source="N6" target="N7">
+<data key="endline">13</data>
+<data key="startline">13</data>
+<data key="assumption">old_rank1 == 0 &amp;&amp; i == 0 &amp;&amp; new_rank1 == 0</data>
+<data key="control">condition-false</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">[!(i &lt; 0)]</data>
+</edge>
+<edge id="E7" source="N7" target="N8">
+<data key="endline">16</data>
+<data key="startline">16</data>
+<data key="assumption">i == 0</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">new_rank1 = (i &gt;= 0 ? i : -i)</data>
+</edge>
+<edge id="E8" source="N8" target="N9">
+<data key="endline">17</data>
+<data key="startline">17</data>
+<data key="assumption">i == 0</data>
+<data key="originfile">/job/rainfall-results/input.c</data>
+<data key="sourcecode">//@ assert ((old_rank1 &gt; new_rank1) &amp;&amp; (old_rank1 &gt;= 0));</data>
+</edge>
+</graph>
+</graphml>

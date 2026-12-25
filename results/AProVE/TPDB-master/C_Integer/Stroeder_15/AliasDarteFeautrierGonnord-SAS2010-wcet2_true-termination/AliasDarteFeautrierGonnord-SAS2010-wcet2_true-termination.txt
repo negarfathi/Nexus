@@ -6,39 +6,43 @@ proof of AliasDarteFeautrierGonnord-SAS2010-wcet2_true-termination.c
 Termination of the given C Problem could be proven:
 
 (0) C Problem
-(1) CToLLVMProof [EQUIVALENT, 48 ms]
+(1) CToLLVMProof [EQUIVALENT, 69 ms]
 (2) LLVM problem
-(3) LLVMToTerminationGraphProof [EQUIVALENT, 431 ms]
+(3) LLVMToTerminationGraphProof [EQUIVALENT, 474 ms]
 (4) LLVM Symbolic Execution Graph
 (5) SymbolicExecutionGraphToSCCProof [SOUND, 0 ms]
 (6) AND
     (7) LLVM Symbolic Execution SCC
-        (8) SCC2IRS [SOUND, 40 ms]
+        (8) SCC2IRS [SOUND, 60 ms]
         (9) IntTRS
         (10) IntTRSCompressionProof [EQUIVALENT, 0 ms]
         (11) IntTRS
-        (12) PolynomialOrderProcessor [EQUIVALENT, 3 ms]
-        (13) IntTRS
-        (14) IntTRSCompressionProof [EQUIVALENT, 0 ms]
-        (15) IntTRS
-        (16) IntTRSUnneededArgumentFilterProof [EQUIVALENT, 0 ms]
-        (17) IntTRS
-        (18) PolynomialOrderProcessor [EQUIVALENT, 0 ms]
-        (19) YES
-    (20) LLVM Symbolic Execution SCC
-        (21) SCC2IRS [SOUND, 38 ms]
-        (22) IntTRS
-        (23) IntTRSCompressionProof [EQUIVALENT, 0 ms]
-        (24) IntTRS
-        (25) RankingReductionPairProof [EQUIVALENT, 13 ms]
-        (26) YES
-    (27) LLVM Symbolic Execution SCC
-        (28) SCC2IRS [SOUND, 36 ms]
-        (29) IntTRS
-        (30) IntTRSCompressionProof [EQUIVALENT, 0 ms]
-        (31) IntTRS
-        (32) PolynomialOrderProcessor [EQUIVALENT, 0 ms]
-        (33) YES
+        (12) PolynomialOrderProcessor [EQUIVALENT, 0 ms]
+        (13) AND
+            (14) IntTRS
+                (15) TerminationGraphProcessor [EQUIVALENT, 0 ms]
+                (16) YES
+            (17) IntTRS
+                (18) IntTRSCompressionProof [EQUIVALENT, 0 ms]
+                (19) IntTRS
+                (20) IntTRSUnneededArgumentFilterProof [EQUIVALENT, 0 ms]
+                (21) IntTRS
+                (22) PolynomialOrderProcessor [EQUIVALENT, 1 ms]
+                (23) YES
+    (24) LLVM Symbolic Execution SCC
+        (25) SCC2IRS [SOUND, 0 ms]
+        (26) IntTRS
+        (27) IntTRSCompressionProof [EQUIVALENT, 0 ms]
+        (28) IntTRS
+        (29) RankingReductionPairProof [EQUIVALENT, 0 ms]
+        (30) YES
+    (31) LLVM Symbolic Execution SCC
+        (32) SCC2IRS [SOUND, 0 ms]
+        (33) IntTRS
+        (34) IntTRSCompressionProof [EQUIVALENT, 0 ms]
+        (35) IntTRS
+        (36) PolynomialOrderProcessor [EQUIVALENT, 0 ms]
+        (37) YES
 
 
 ----------------------------------------
@@ -218,48 +222,70 @@ f_406(cons_3, cons_9) -> f_406(4, 0) :|: TRUE && cons_3 = 3 && cons_9 = 9
 
 (12) PolynomialOrderProcessor (EQUIVALENT)
 Found the following polynomial interpretation:
-[f_406(x, x1)] = 3 - x
+[f_406(x, x1)] = 12*x - 3*x^2 - x1
 
 The following rules are decreasing:
-f_406(cons_3, cons_9) -> f_406(4, 0) :|: TRUE && cons_3 = 3 && cons_9 = 9
+f_406(v1068:0:0, v1070:0:0) -> f_406(v1068:0:0, 1 + v1070:0:0) :|: v1070:0:0 < 10 && v1070:0:0 < 9 && v1070:0:0 > -1
 The following rules are bounded:
 f_406(cons_3, cons_9) -> f_406(4, 0) :|: TRUE && cons_3 = 3 && cons_9 = 9
 
 ----------------------------------------
 
 (13)
+Complex Obligation (AND)
+
+----------------------------------------
+
+(14)
 Obligation:
 Rules:
-f_406(v1068:0:0, v1070:0:0) -> f_406(v1068:0:0, 1 + v1070:0:0) :|: v1070:0:0 < 10 && v1070:0:0 < 9 && v1070:0:0 > -1
+f_406(cons_3, cons_9) -> f_406(4, 0) :|: TRUE && cons_3 = 3 && cons_9 = 9
 
 ----------------------------------------
 
-(14) IntTRSCompressionProof (EQUIVALENT)
-Compressed rules.
-----------------------------------------
-
-(15)
-Obligation:
-Rules:
-f_406(v1068:0:0:0, v1070:0:0:0) -> f_406(v1068:0:0:0, 1 + v1070:0:0:0) :|: v1070:0:0:0 < 10 && v1070:0:0:0 < 9 && v1070:0:0:0 > -1
+(15) TerminationGraphProcessor (EQUIVALENT)
+Constructed the termination graph and obtained no non-trivial SCC(s).
 
 ----------------------------------------
 
-(16) IntTRSUnneededArgumentFilterProof (EQUIVALENT)
-Some arguments are removed because they cannot influence termination. We removed arguments according to the following replacements:
-
-   f_406(x1, x2) -> f_406(x2)
+(16)
+YES
 
 ----------------------------------------
 
 (17)
 Obligation:
 Rules:
+f_406(v1068:0:0, v1070:0:0) -> f_406(v1068:0:0, 1 + v1070:0:0) :|: v1070:0:0 < 10 && v1070:0:0 < 9 && v1070:0:0 > -1
+
+----------------------------------------
+
+(18) IntTRSCompressionProof (EQUIVALENT)
+Compressed rules.
+----------------------------------------
+
+(19)
+Obligation:
+Rules:
+f_406(v1068:0:0:0, v1070:0:0:0) -> f_406(v1068:0:0:0, 1 + v1070:0:0:0) :|: v1070:0:0:0 < 10 && v1070:0:0:0 < 9 && v1070:0:0:0 > -1
+
+----------------------------------------
+
+(20) IntTRSUnneededArgumentFilterProof (EQUIVALENT)
+Some arguments are removed because they cannot influence termination. We removed arguments according to the following replacements:
+
+   f_406(x1, x2) -> f_406(x2)
+
+----------------------------------------
+
+(21)
+Obligation:
+Rules:
 f_406(v1070:0:0:0) -> f_406(1 + v1070:0:0:0) :|: v1070:0:0:0 < 10 && v1070:0:0:0 < 9 && v1070:0:0:0 > -1
 
 ----------------------------------------
 
-(18) PolynomialOrderProcessor (EQUIVALENT)
+(22) PolynomialOrderProcessor (EQUIVALENT)
 Found the following polynomial interpretation:
 [f_406(x)] = 8 - x
 
@@ -270,17 +296,17 @@ f_406(v1070:0:0:0) -> f_406(1 + v1070:0:0:0) :|: v1070:0:0:0 < 10 && v1070:0:0:0
 
 ----------------------------------------
 
-(19)
+(23)
 YES
 
 ----------------------------------------
 
-(20)
+(24)
 Obligation:
 SCC
 ----------------------------------------
 
-(21) SCC2IRS (SOUND)
+(25) SCC2IRS (SOUND)
 Transformed LLVM symbolic execution graph SCC into a rewrite problem. Log: 
 Generated rules. Obtained 13 rulesP rules:
 f_298(v387, v388, v389, v390, v391, 1, v393, v394, v395, v396, v397, 0, 3, 4, 9, 10) -> f_300(v387, v388, v389, v390, v391, 1, v393, v394, v395, v396, v397, 0, 3, 4, 9, 10) :|: 0 = 0
@@ -305,25 +331,25 @@ f_298(v393:0, v394:0) -> f_298(v394:0, 1 + v394:0) :|: v394:0 < 10 && v394:0 > 0
 
 ----------------------------------------
 
-(22)
+(26)
 Obligation:
 Rules:
 f_298(v393:0, v394:0) -> f_298(v394:0, 1 + v394:0) :|: v394:0 < 10 && v394:0 > 0 && v393:0 < 9
 
 ----------------------------------------
 
-(23) IntTRSCompressionProof (EQUIVALENT)
+(27) IntTRSCompressionProof (EQUIVALENT)
 Compressed rules.
 ----------------------------------------
 
-(24)
+(28)
 Obligation:
 Rules:
 f_298(v393:0:0, v394:0:0) -> f_298(v394:0:0, 1 + v394:0:0) :|: v394:0:0 < 10 && v394:0:0 > 0 && v393:0:0 < 9
 
 ----------------------------------------
 
-(25) RankingReductionPairProof (EQUIVALENT)
+(29) RankingReductionPairProof (EQUIVALENT)
 Interpretation:
 [ f_298 ] = -1*f_298_2
 
@@ -336,17 +362,17 @@ f_298(v393:0:0, v394:0:0) -> f_298(v394:0:0, 1 + v394:0:0) :|: v394:0:0 < 10 && 
 
 ----------------------------------------
 
-(26)
+(30)
 YES
 
 ----------------------------------------
 
-(27)
+(31)
 Obligation:
 SCC
 ----------------------------------------
 
-(28) SCC2IRS (SOUND)
+(32) SCC2IRS (SOUND)
 Transformed LLVM symbolic execution graph SCC into a rewrite problem. Log: 
 Generated rules. Obtained 15 rulesP rules:
 f_218(v125, v126, v127, v128, v129, v133, 1, v130, 0, v134, v135, v136, 3, 2, 4) -> f_220(v125, v126, v127, v128, v129, v133, 1, v130, 0, v134, v135, v136, 3, 2, 4) :|: 0 = 0
@@ -373,25 +399,25 @@ f_218(v128:0, v133:0, v130:0) -> f_218(v128:0, 1 + v133:0, v133:0) :|: v133:0 < 
 
 ----------------------------------------
 
-(29)
+(33)
 Obligation:
 Rules:
 f_218(v128:0, v133:0, v130:0) -> f_218(v128:0, 1 + v133:0, v133:0) :|: v133:0 < 3 && v128:0 < 2 && v130:0 < 2
 
 ----------------------------------------
 
-(30) IntTRSCompressionProof (EQUIVALENT)
+(34) IntTRSCompressionProof (EQUIVALENT)
 Compressed rules.
 ----------------------------------------
 
-(31)
+(35)
 Obligation:
 Rules:
 f_218(v128:0:0, v133:0:0, v130:0:0) -> f_218(v128:0:0, 1 + v133:0:0, v133:0:0) :|: v133:0:0 < 3 && v128:0:0 < 2 && v130:0:0 < 2
 
 ----------------------------------------
 
-(32) PolynomialOrderProcessor (EQUIVALENT)
+(36) PolynomialOrderProcessor (EQUIVALENT)
 Found the following polynomial interpretation:
 [f_218(x, x1, x2)] = 2 - x1
 
@@ -402,8 +428,8 @@ f_218(v128:0:0, v133:0:0, v130:0:0) -> f_218(v128:0:0, 1 + v133:0:0, v133:0:0) :
 
 ----------------------------------------
 
-(33)
+(37)
 YES
 Graph finished, checking  consistency
 Graph finished, checked consistency, took 0.0s
-Runtime: 1739 milliseconds
+Runtime: 1836 milliseconds

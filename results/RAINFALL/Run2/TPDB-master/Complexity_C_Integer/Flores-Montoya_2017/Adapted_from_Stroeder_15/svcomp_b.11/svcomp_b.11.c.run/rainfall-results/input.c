@@ -1,0 +1,25 @@
+int foo(int c,int x,int y){
+    c = 0;
+    // >>> Infill Define <<<
+    int old_rank1;
+    int new_rank1 = x + y;
+    // >>> Infill Update Begin <<<
+    old_rank1 = new_rank1;
+    // >>> Infill Update End <<<
+    if (x > y) {
+        x = x - 1;
+    } else {
+        if (x == y) {
+            x = x - 1;
+        } else {
+            y = y - 1;
+        }
+    }
+    c = c + 1;
+    new_rank1 = x + y;
+    // >>> Infill Assert <<<
+    //@ assert(old_rank1 > new_rank1 && old_rank1 >= 0);
+    //@ assert(new_rank1 >= 0 || !(x + y > 0));
+    // End of loop
+    return 0;
+}

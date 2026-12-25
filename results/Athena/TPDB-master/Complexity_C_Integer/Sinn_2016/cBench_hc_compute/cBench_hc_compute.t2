@@ -1,7 +1,9 @@
 ///*** 1_hc_compute ***///
 START: hc_compute_bb0;
+ERROR: assert_error;
 
 FROM: hc_compute_bb0;
+var__temp_vi.0 := vnum_values;
 var__temp_vi.0 := vnum_values;
 TO: hc_compute_bb1;
 
@@ -12,6 +14,7 @@ TO: hc_compute_bb1_end;
 
 FROM: hc_compute_bb1_end;
 assume(vi.0 > 0);
+var__temp_vi.0.sink := vi.0;
 TO: hc_compute_bb2;
 
 FROM: hc_compute_bb1_end;
@@ -29,7 +32,7 @@ TO: hc_compute_bb3;
 
 FROM: hc_compute_bb2_end;
 assume(v1 <= 0);
-TO: hc_compute_.critedge;
+TO: hc_compute_critedge;
 
 FROM: hc_compute_bb3;
 v3 := nondet();
@@ -38,14 +41,16 @@ TO: hc_compute_bb3_end;
 
 FROM: hc_compute_bb3_end;
 assume(v3 != 0);
+var__temp_vi.0.sink := v1;
 TO: hc_compute_bb2;
 
 FROM: hc_compute_bb3_end;
 assume(v3 == 0);
-TO: hc_compute_.critedge;
+TO: hc_compute_critedge;
 
-FROM: hc_compute_.critedge;
+FROM: hc_compute_critedge;
 v5 := vi.0 - v1;
+var__temp_vx.0 := v5;
 var__temp_vx.0 := v5;
 TO: hc_compute_bb4;
 
@@ -57,10 +62,12 @@ TO: hc_compute_bb4_end;
 
 FROM: hc_compute_bb4_end;
 assume(vx.0 > 0);
+var__temp_vy.0 := vx.0;
 TO: hc_compute_bb5;
 
 FROM: hc_compute_bb4_end;
 assume(vx.0 <= 0);
+var__temp_vi.0 := v1;
 TO: hc_compute_bb1;
 
 FROM: hc_compute_bb5;
@@ -73,7 +80,7 @@ TO: hc_compute_bb6;
 
 FROM: hc_compute_bb5_end;
 assume(vy.0 <= 0);
-TO: hc_compute_.critedge1;
+TO: hc_compute_critedge1;
 
 FROM: hc_compute_bb6;
 v8 := nondet();
@@ -85,15 +92,17 @@ TO: hc_compute_bb7;
 
 FROM: hc_compute_bb6_end;
 assume(v8 == 0);
-TO: hc_compute_.critedge1;
+TO: hc_compute_critedge1;
 
 FROM: hc_compute_bb7;
 v10 := vy.0 + -1;
 var__temp_vy.0 := v10;
+var__temp_vy.0 := v10;
 TO: hc_compute_bb5;
 
-FROM: hc_compute_.critedge1;
+FROM: hc_compute_critedge1;
 v11 := vx.0 + -1;
+var__temp_vx.0 := v11;
 var__temp_vx.0 := v11;
 TO: hc_compute_bb4;
 
